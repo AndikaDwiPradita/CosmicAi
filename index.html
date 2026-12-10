@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cosmic AI</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#212121" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <style>
     :root {
       --bg-main: #212121;
@@ -587,6 +591,75 @@
     }
 
     loadModels();
+
+    // Service Worker registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('SW registered:', reg.scope))
+          .catch(err => console.log('SW registration failed:', err));
+      });
+    }
+
+    // F-07: Local History Persistence
+    const SESSION_KEY = 'cosmic_session';
+    function saveSession() {
+      if (!isTempChat) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          conversation: conversation,
+          model: document.getElementById('modelSelect').value,
+          theme: document.documentElement.getAttribute('data-theme'),
+          tempChat: isTempChat
+        }));
+      }
+    }
+    function loadSession() {
+      try {
+        const data = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (data && !isTempChat) {
+          conversation = data.conversation || [];
+          document.getElementById('modelSelect').value = data.model || DEFAULT_MODEL;
+          if (data.theme) document.documentElement.setAttribute('data-theme', data.theme);
+          if (conversation.length > 0) {
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('messages').style.display = 'flex';
+            const messagesEl = document.getElementById('messages');
+            messagesEl.innerHTML = '';
+            conversation.forEach(msg => {
+              const div = document.createElement('div');
+              div.className = msg.role === 'user' ? 'msg-user' : 'msg-ai';
+              div.innerHTML = msg.role === 'user' ? msg.content : formatText(msg.content);
+              messagesEl.appendChild(div);
+            });
+          }
+        }
+      } catch (_) { /* ignore */ }
+    }
+
+    // Hook untuk simpan sesi otomatis
+    const originalSendMessage = sendMessage;
+    sendMessage = async function() {
+      await originalSendMessage.apply(this, arguments);
+      saveSession();
+    };
+    const originalNewChat = newChat;
+    newChat = function() {
+      originalNewChat.apply(this, arguments);
+      localStorage.removeItem(SESSION_KEY);
+    };
+    const originalToggleTempChat = toggleTempChat;
+    toggleTempChat = function() {
+      originalToggleTempChat.apply(this, arguments);
+      if (isTempChat) {
+        saveSession(); // simpan sebelum hapus
+        localStorage.removeItem(SESSION_KEY);
+      } else {
+        loadSession();
+      }
+    };
+
+    // Load session on startup
+    loadSession();
   </script>
 </body>
 </html>

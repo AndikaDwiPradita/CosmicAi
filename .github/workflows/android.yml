@@ -1,0 +1,69 @@
+name: Build Android APK (Capacitor)
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Cosmic AI Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      artifacts: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android platform (Capacitor)
+        run: npx cap add android
+
+      - name: Sync web assets to Android
+        run: npx cap sync android
+
+      - name: Determine required Android SDK
+        id: sdk
+        run: |
+          # Capacitor writes compileSdkVersion into android/variables.gradle
+          if [ -f android/variables.gradle ]; then
+            VER=$(grep -oP 'compileSdkVersion\s*=\s*\K\d+' android/variables.gradle | head -1)
+          else
+            VER=35
+          fi
+          echo "compile_sdk=$VER" >> $GITHUB_OUTPUT
+          echo "Required compileSdk: $VER"
+
+      - name: Install Android SDK platform & build-tools
+        run: |
+          SDK_DIR="$ANDROID_HOME"
+          SDKMGR="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -f "$SDKMGR" ]; then
+            SDKMGR="$SDK_DIR/tools/bin/sdkmanager"
+          fi
+          # accept licenses
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          # install platform
+          "$SDKMGR" "platforms;android-${{ steps.sdk.outputs.compile_sdk }}" "build-tools;35.0.0"
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon -q
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-ai-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
