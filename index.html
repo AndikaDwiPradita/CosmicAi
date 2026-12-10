@@ -497,25 +497,32 @@
       const contentEl = aiDiv.querySelector(".msg-content");
 
       try {
+        console.log("Memulai request ke:", `${baseUrl}/v1/chat/completions`);
         const headers = {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${apiKey}`
         };
 
+        const body = JSON.stringify({
+          model: document.getElementById("modelSelect").value || DEFAULT_MODEL,
+          messages: [
+            { role: "system", content: "Kamu adalah Cosmic AI, asisten AI Agent yang cerdas, ringkas, dan akurat." },
+            ...conversation
+          ],
+          stream: false
+        });
+
         const res = await fetch(`${baseUrl}/v1/chat/completions`, {
           method: "POST",
           headers,
-          body: JSON.stringify({
-            model: document.getElementById("modelSelect").value || DEFAULT_MODEL,
-            messages: [
-              { role: "system", content: "Kamu adalah Cosmic AI, asisten AI Agent yang cerdas, ringkas, dan akurat." },
-              ...conversation
-            ],
-            stream: false
-          })
+          body
         });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({ error: res.statusText }));
+          throw new Error(`HTTP ${res.status}: ${JSON.stringify(errorData)}`);
+        }
+        
         const data = await res.json();
         const reply = data.choices?.[0]?.message?.content || "Tidak ada respons dari model.";
         conversation.push({ role: "assistant", content: reply });
@@ -526,7 +533,8 @@
         actions.innerHTML = `<button class="mini-btn" onclick="navigator.clipboard.writeText(this.parentElement.previousElementSibling.innerText)">Salin</button><button class="mini-btn" onclick="toggleCanvas()">Buka di Canvas</button>`;
         aiDiv.appendChild(actions);
       } catch (err) {
-        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Gagal terhubung ke 9Router (${err.message}). Pastikan endpoint aktif.</span>`;
+        console.error("Error Detail:", err);
+        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Error: ${err.message}.<br><small>Endpoint: ${baseUrl}</small></span>`;
       }
 
       document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
