@@ -291,7 +291,9 @@
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
     @media (max-width: 768px) {
-      .sidebar { position: fixed; top: 0; bottom: 0; z-index: 30; }
+      .sidebar { position: fixed; top: 0; bottom: 0; z-index: 30; transform: translateX(-100%); transition: transform 0.2s ease; }
+      .sidebar.collapsed { transform: translateX(-100%); }
+      .sidebar:not(.collapsed) { transform: translateX(0); }
       .canvas-drawer { position: fixed; inset: 0; width: 100%; z-index: 40; }
     }
   </style>
@@ -315,7 +317,7 @@
       <div class="avatar">CA</div>
       <div>
         <div style="font-weight:600;">Cosmic AI</div>
-        <div style="font-size:11px;color:var(--text-muted);">9Router Connected</div>
+        <div style="font-size:11px;color:var(--text-muted);">Siap Digunakan</div>
       </div>
     </div>
   </aside>
@@ -374,7 +376,7 @@
               </button>
             </div>
           </div>
-          <div class="disclaimer" id="statusFooter">Terhubung ke 9Router • Cosmic AI dapat membuat kesalahan.</div>
+          <div class="disclaimer" id="statusFooter">Terhubung • Cosmic AI dapat membuat kesalahan.</div>
         </div>
       </div>
 
@@ -425,7 +427,7 @@
       document.getElementById("tempChatBtn").classList.toggle("active", isTempChat);
       document.getElementById("statusFooter").textContent = isTempChat
         ? "Mode Obrolan Sementara aktif • Riwayat tidak disimpan."
-        : "Terhubung ke 9Router • Cosmic AI dapat membuat kesalahan.";
+        : "Terhubung • Cosmic AI dapat membuat kesalahan.";
     }
 
     function handleInput(el) {
@@ -490,7 +492,7 @@
       aiDiv.className = "msg-ai";
       const isAgent = document.getElementById("agentToggle").classList.contains("active");
       aiDiv.innerHTML = `
-        ${isAgent ? `<details class="reasoning-box" open><summary>Langkah Agen • 9Router</summary><div class="reasoning-steps">→ Menghubungkan ke ${baseUrl}/v1/chat/completions<br>→ Model: ${document.getElementById("modelSelect").value}</div></details>` : ""}
+        ${isAgent ? `<details class="reasoning-box" open><summary>Langkah Penalaran</summary><div class="reasoning-steps">→ Menyusun respons…</div></details>` : ""}
         <div class="msg-content">Memproses...</div>
       `;
       messagesEl.appendChild(aiDiv);
@@ -534,7 +536,7 @@
         aiDiv.appendChild(actions);
       } catch (err) {
         console.error("Error Detail:", err);
-        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Error: ${err.message}.<br><small>Endpoint: ${baseUrl}</small></span>`;
+        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Error: ${err.message}.</span>`;
       }
 
       document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
@@ -617,6 +619,12 @@
 
     // Load session on startup
     loadSession();
+
+    // Auto-hide sidebar on mobile by default
+    if (window.innerWidth <= 768) {
+      document.getElementById('sidebar').classList.add('collapsed');
+      document.getElementById('openSidebarBtn').style.display = 'inline-flex';
+    }
   </script>
   </script>
 </body>
