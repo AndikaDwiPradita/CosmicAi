@@ -38,7 +38,20 @@ jobs:
 
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          set -e
+          for i in 1 2 3 4 5; do
+            if ./gradlew assembleDebug --no-daemon -q; then
+              echo "Gradle build succeeded on attempt $i"
+              break
+            fi
+            if [ $i -eq 5 ]; then
+              echo "Gradle build failed after $i attempts"
+              exit 1
+            fi
+            echo "Gradle failed (attempt $i), retrying in $((i*15)) seconds..."
+            sleep $((i*15))
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
