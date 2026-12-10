@@ -1,0 +1,9 @@
+{
+  "name": "cosmic-ai",
+  "version": "1.0.0",
+  "description": "Cosmic AI - Monochrome AI Agent Interface powered by 9Router",
+  "scripts": {
+    "validate": "node -e \"const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); if(!html.includes('9router-production-8dbef2bd.up.railway.app')) throw new Error('Endpoint missing'); console.log('Build & Endpoint Verification Passed!');\"",
+    "build": "mkdir -p dist && cp index.html dist/index.html && npm run validate"
+  }
+}

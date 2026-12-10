@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic AI</title>
+  <style>
+    :root {
+      --bg-main: #212121;
+      --bg-sidebar: #171717;
+      --bg-surface: #2F2F2F;
+      --bg-hover: #2A2A2A;
+      --bg-canvas: #181818;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.25);
+      --text-primary: #ECECEC;
+      --text-secondary: #B4B4B4;
+      --text-muted: #7D7D7D;
+      --btn-send-bg: #FFFFFF;
+      --btn-send-fg: #0D0D0D;
+      --btn-send-disabled: #424242;
+      --code-bg: #0D0D0D;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #FFFFFF;
+      --bg-sidebar: #F9F9F9;
+      --bg-surface: #F4F4F4;
+      --bg-hover: #ECECEC;
+      --bg-canvas: #FAFAFA;
+      --border: rgba(0, 0, 0, 0.1);
+      --border-strong: rgba(0, 0, 0, 0.25);
+      --text-primary: #0D0D0D;
+      --text-secondary: #5D5D5D;
+      --text-muted: #8E8E8E;
+      --btn-send-bg: #0D0D0D;
+      --btn-send-fg: #FFFFFF;
+      --btn-send-disabled: #D9D9D9;
+      --code-bg: #F3F3F3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.2s ease;
+      flex-shrink: 0;
+    }
+    .sidebar.collapsed { margin-left: -260px; }
+    .sidebar-top {
+      height: 56px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .icon-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .history-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .history-label { font-size: 11px; color: var(--text-muted); padding: 8px 10px 4px; font-weight: 600; }
+    .history-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-item:hover, .history-item.active { background: var(--bg-hover); color: var(--text-primary); }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--text-primary); color: var(--bg-main);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 12px;
+    }
+
+    /* Main Layout */
+    .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+    .topbar {
+      height: 56px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; }
+    .model-select {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      outline: none;
+    }
+    .model-select:hover { background: var(--bg-hover); }
+    .model-select option { background: var(--bg-sidebar); color: var(--text-primary); }
+
+    /* Chat Area */
+    .workspace { flex: 1; display: flex; overflow: hidden; }
+    .chat-column { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .chat-scroll { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 680px;
+      width: 100%;
+    }
+    .empty-state h1 { font-size: 28px; font-weight: 600; margin-bottom: 20px; letter-spacing: -0.02em; }
+    .chips-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .chip {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .chip:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-strong); }
+
+    .messages { max-width: 760px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; padding-bottom: 16px; }
+    .msg-user {
+      align-self: flex-end;
+      background: var(--bg-surface);
+      padding: 12px 18px;
+      border-radius: 22px;
+      max-width: 78%;
+      font-size: 15px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .msg-ai { align-self: flex-start; width: 100%; font-size: 15px; line-height: 1.65; }
+    .reasoning-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background: var(--bg-sidebar);
+    }
+    .reasoning-box summary { cursor: pointer; font-weight: 500; }
+    .reasoning-steps { margin-top: 6px; padding-left: 16px; font-family: monospace; font-size: 12px; }
+    .msg-content pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      margin: 10px 0;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .msg-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .mini-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    }
+    .mini-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+
+    /* Bottom Composer */
+    .composer-wrap { padding: 8px 16px 16px; flex-shrink: 0; }
+    .composer-box {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 10px 14px;
+    }
+    .composer-box textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 15px;
+      resize: none;
+      outline: none;
+      max-height: 160px;
+      font-family: inherit;
+      line-height: 1.5;
+    }
+    .composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+    .composer-tools { display: flex; gap: 6px; }
+    .pill-toggle {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .pill-toggle.active { background: var(--text-primary); color: var(--bg-main); border-color: var(--text-primary); }
+    .send-btn {
+      width: 32px; height: 32px; border-radius: 50%; border: none;
+      background: var(--btn-send-disabled); color: var(--btn-send-fg);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .send-btn.ready { background: var(--btn-send-bg); }
+    .disclaimer { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 8px; }
+
+    /* Canvas Drawer */
+    .canvas-drawer {
+      width: 45%;
+      background: var(--bg-canvas);
+      border-left: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+    }
+    .canvas-drawer.open { display: flex; }
+    .canvas-header {
+      height: 50px; padding: 0 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 600;
+    }
+    .canvas-editor {
+      flex: 1; background: transparent; border: none; color: var(--text-primary);
+      padding: 16px; font-family: monospace; font-size: 13.5px; line-height: 1.6;
+      resize: none; outline: none;
+    }
+
+    /* Modal API Settings */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--bg-sidebar); border: 1px solid var(--border-strong);
+      border-radius: 16px; padding: 20px; width: 92%; max-width: 420px;
+    }
+    .modal-card h3 { font-size: 16px; margin-bottom: 12px; }
+    .modal-card label { display: block; font-size: 12px; color: var(--text-secondary); margin: 10px 0 4px; }
+    .modal-card input {
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary);
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; top: 0; bottom: 0; z-index: 30; }
+      .canvas-drawer { position: fixed; inset: 0; width: 100%; z-index: 40; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <button class="icon-btn" onclick="toggleSidebar()" title="Tutup Sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <button class="icon-btn" onclick="newChat()" title="Obrolan Baru">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-label">Hari Ini</div>
+      <div class="history-item active">Sesi Cosmic AI Baru</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="avatar">CA</div>
+      <div>
+        <div style="font-weight:600;">Cosmic AI</div>
+        <div style="font-size:11px;color:var(--text-muted);">9Router Connected</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="openSidebarBtn" onclick="toggleSidebar()" style="display:none;" title="Buka Sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <select class="model-select" id="modelSelect">
+          <option value="Cosmic-v2.0-Max" selected>Cosmic-v2.0-Max</option>
+          <option value="o3-mini">o3-mini</option>
+          <option value="claude-3-5-sonnet">claude-3-5-sonnet</option>
+        </select>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" onclick="openApiModal()" title="Konfigurasi 9Router API">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+        </button>
+        <button class="icon-btn" id="canvasToggleBtn" onclick="toggleCanvas()" title="Canvas">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        </button>
+        <button class="icon-btn" id="tempChatBtn" onclick="toggleTempChat()" title="Obrolan Sementara">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-dasharray="3 3"/></svg>
+        </button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Ganti Tema Monochrome">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="chat-column">
+        <div class="chat-scroll" id="chatScroll">
+          <div class="empty-state" id="emptyState">
+            <h1>Apa yang bisa saya bantu?</h1>
+            <div class="chips-row">
+              <button class="chip" onclick="useChip('Buatkan kode API REST dengan Node.js dan Express')">Buat kode</button>
+              <button class="chip" onclick="useChip('Lakukan riset mendalam tentang arsitektur AI Agent modern')">Riset mendalam</button>
+              <button class="chip" onclick="useChip('Rancang sistem backend scalable dengan Docker dan Redis')">Rancang sistem</button>
+              <button class="chip" onclick="useChip('Ringkas dokumen spesifikasi teknis berikut menjadi poin utama')">Ringkas dokumen</button>
+            </div>
+          </div>
+          <div class="messages" id="messages" style="display:none;"></div>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="composer-box">
+            <textarea id="promptInput" rows="1" placeholder="Kirim pesan ke Cosmic AI..." oninput="handleInput(this)" onkeydown="handleKey(event)"></textarea>
+            <div class="composer-bar">
+              <div class="composer-tools">
+                <button class="pill-toggle" id="searchToggle" onclick="this.classList.toggle('active')">Cari</button>
+                <button class="pill-toggle active" id="agentToggle" onclick="this.classList.toggle('active')">Agen</button>
+              </div>
+              <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Kirim">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="disclaimer" id="statusFooter">Terhubung ke 9Router • Cosmic AI dapat membuat kesalahan.</div>
+        </div>
+      </div>
+
+      <!-- Canvas Split View -->
+      <aside class="canvas-drawer" id="canvasDrawer">
+        <div class="canvas-header">
+          <span>Cosmic Canvas</span>
+          <div style="display:flex;gap:6px;">
+            <button class="mini-btn" onclick="copyCanvas()">Salin</button>
+            <button class="mini-btn" onclick="downloadCanvas()">Unduh</button>
+            <button class="mini-btn" onclick="toggleCanvas()">Tutup</button>
+          </div>
+        </div>
+        <textarea class="canvas-editor" id="canvasEditor" placeholder="// Kode atau dokumen dari Cosmic AI akan muncul di sini..."></textarea>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modal Config 9Router -->
+  <div class="modal-backdrop" id="apiModal">
+    <div class="modal-card">
+      <h3>Konfigurasi Endpoint 9Router</h3>
+      <label>Base URL</label>
+      <input type="text" id="baseUrlInput" value="https://9router-production-8dbef2bd.up.railway.app" />
+      <label>API Key (Opsional jika 9Router membutuhkan token)</label>
+      <input type="password" id="apiKeyInput" placeholder="sk-..." />
+      <div class="modal-actions">
+        <button class="mini-btn" onclick="closeApiModal()">Batal</button>
+        <button class="mini-btn" style="background:var(--text-primary);color:var(--bg-main);" onclick="saveApiConfig()">Simpan & Muat Model</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_BASE_URL = "https://9router-production-8dbef2bd.up.railway.app";
+    const DEFAULT_MODEL = "Cosmic-v2.0-Max";
+    let baseUrl = localStorage.getItem("cosmic_base_url") || DEFAULT_BASE_URL;
+    let apiKey = localStorage.getItem("cosmic_api_key") || "";
+    let conversation = [];
+    let isTempChat = false;
+
+    function toggleSidebar() {
+      const sb = document.getElementById("sidebar");
+      sb.classList.toggle("collapsed");
+      document.getElementById("openSidebarBtn").style.display = sb.classList.contains("collapsed") ? "inline-flex" : "none";
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.setAttribute("data-theme", html.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    }
+
+    function toggleCanvas() {
+      const drawer = document.getElementById("canvasDrawer");
+      const btn = document.getElementById("canvasToggleBtn");
+      drawer.classList.toggle("open");
+      btn.classList.toggle("active", drawer.classList.contains("open"));
+    }
+
+    function toggleTempChat() {
+      isTempChat = !isTempChat;
+      document.getElementById("tempChatBtn").classList.toggle("active", isTempChat);
+      document.getElementById("statusFooter").textContent = isTempChat
+        ? "Mode Obrolan Sementara aktif • Riwayat tidak disimpan."
+        : "Terhubung ke 9Router • Cosmic AI dapat membuat kesalahan.";
+    }
+
+    function openApiModal() {
+      document.getElementById("baseUrlInput").value = baseUrl;
+      document.getElementById("apiKeyInput").value = apiKey;
+      document.getElementById("apiModal").classList.add("open");
+    }
+    function closeApiModal() { document.getElementById("apiModal").classList.remove("open"); }
+    function saveApiConfig() {
+      baseUrl = document.getElementById("baseUrlInput").value.trim().replace(/\/$/, "") || DEFAULT_BASE_URL;
+      apiKey = document.getElementById("apiKeyInput").value.trim();
+      localStorage.setItem("cosmic_base_url", baseUrl);
+      localStorage.setItem("cosmic_api_key", apiKey);
+      closeApiModal();
+      loadModels();
+    }
+
+    async function loadModels() {
+      try {
+        const headers = apiKey ? { "Authorization": `Bearer ${apiKey}` } : {};
+        const res = await fetch(`${baseUrl}/v1/models`, { headers });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.data) && data.data.length > 0) {
+          const select = document.getElementById("modelSelect");
+          const opts = data.data.map(m => `<option value="${m.id}">${m.id}</option>`).join("");
+          const hasDefault = data.data.some(m => m.id === DEFAULT_MODEL);
+          select.innerHTML = (hasDefault ? `<option value="${DEFAULT_MODEL}" selected>${DEFAULT_MODEL}</option>` : "") + opts;
+        } else {
+          document.getElementById("modelSelect").value = DEFAULT_MODEL;
+        }
+      } catch (_) {
+        document.getElementById("modelSelect").value = DEFAULT_MODEL;
+      }
+    }
+
+    function handleInput(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 160) + "px";
+      document.getElementById("sendBtn").classList.toggle("ready", el.value.trim().length > 0);
+    }
+
+    function handleKey(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function useChip(text) {
+      const input = document.getElementById("promptInput");
+      input.value = text;
+      handleInput(input);
+      sendMessage();
+    }
+
+    function newChat() {
+      conversation = [];
+      document.getElementById("messages").innerHTML = "";
+      document.getElementById("messages").style.display = "none";
+      document.getElementById("emptyState").style.display = "block";
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
+    }
+
+    function formatText(text) {
+      const codeMatch = text.match(/```[\w]*\n([\s\S]*?)```/);
+      if (codeMatch) {
+        document.getElementById("canvasEditor").value = codeMatch[1].trim();
+      }
+      return escapeHtml(text).replace(/```[\w]*\n([\s\S]*?)```/g, "<pre><code>$1</code></pre>").replace(/\n/g, "<br>");
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("promptInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      document.getElementById("emptyState").style.display = "none";
+      const messagesEl = document.getElementById("messages");
+      messagesEl.style.display = "flex";
+
+      input.value = "";
+      handleInput(input);
+
+      const userDiv = document.createElement("div");
+      userDiv.className = "msg-user";
+      userDiv.textContent = text;
+      messagesEl.appendChild(userDiv);
+
+      conversation.push({ role: "user", content: text });
+
+      const aiDiv = document.createElement("div");
+      aiDiv.className = "msg-ai";
+      const isAgent = document.getElementById("agentToggle").classList.contains("active");
+      aiDiv.innerHTML = `
+        ${isAgent ? `<details class="reasoning-box" open><summary>Langkah Agen • 9Router</summary><div class="reasoning-steps">→ Menghubungkan ke ${baseUrl}/v1/chat/completions<br>→ Model: ${document.getElementById("modelSelect").value}</div></details>` : ""}
+        <div class="msg-content">Memproses...</div>
+      `;
+      messagesEl.appendChild(aiDiv);
+      const contentEl = aiDiv.querySelector(".msg-content");
+
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+
+        const res = await fetch(`${baseUrl}/v1/chat/completions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            model: document.getElementById("modelSelect").value || DEFAULT_MODEL,
+            messages: [
+              { role: "system", content: "Kamu adalah Cosmic AI, asisten AI Agent yang cerdas, ringkas, dan akurat." },
+              ...conversation
+            ],
+            stream: false
+          })
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const reply = data.choices?.[0]?.message?.content || "Tidak ada respons dari model.";
+        conversation.push({ role: "assistant", content: reply });
+        contentEl.innerHTML = formatText(reply);
+
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        actions.innerHTML = `<button class="mini-btn" onclick="navigator.clipboard.writeText(this.parentElement.previousElementSibling.innerText)">Salin</button><button class="mini-btn" onclick="toggleCanvas()">Buka di Canvas</button>`;
+        aiDiv.appendChild(actions);
+      } catch (err) {
+        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Gagal terhubung ke 9Router (${err.message}). Pastikan endpoint aktif atau atur API Key melalui ikon kunci di kanan atas.</span>`;
+      }
+
+      document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
+    }
+
+    function copyCanvas() { navigator.clipboard.writeText(document.getElementById("canvasEditor").value); }
+    function downloadCanvas() {
+      const blob = new Blob([document.getElementById("canvasEditor").value], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "cosmic-canvas.txt";
+      a.click();
+    }
+
+    loadModels();
+  </script>
+</body>
+</html>
