@@ -98,11 +98,32 @@
       font-size: 13.5px;
       color: var(--text-secondary);
       cursor: pointer;
-      white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
     }
+    .history-item .h-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-item .h-more {
+      opacity: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1;
+      padding: 2px;
+      border-radius: 4px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+    .history-item:hover .h-more { opacity: 1; }
     .history-item:hover, .history-item.active { background: var(--bg-hover); color: var(--text-primary); }
+    .history-item.active { font-weight: 600; }
+    .history-item .h-edit-input {
+      flex: 1; background: var(--bg-main); border: 1px solid var(--border-strong);
+      color: var(--text-primary); border-radius: 6px; padding: 4px 6px; font-size: 13px; outline: none;
+    }
+    .history-item .h-edit-input::placeholder { color: var(--text-muted); opacity: .7; }
 
     .sidebar-footer {
       padding: 12px;
@@ -204,7 +225,23 @@
       font-family: monospace;
       font-size: 13px;
     }
+    .msg-content code {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .msg-content strong { font-weight: 700; color: var(--text-primary); }
+    .msg-content em { font-style: italic; }
+    .msg-content a {
+      color: var(--text-primary);
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
     .msg-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .msg-actions-user { justify-content: flex-end; }
     .mini-btn {
       background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
       padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
@@ -251,6 +288,7 @@
       display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .send-btn.ready { background: var(--btn-send-bg); }
+    .send-btn:disabled { opacity: .5; cursor: not-allowed; }
     .disclaimer { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 8px; }
 
     /* Canvas Drawer */
@@ -272,23 +310,29 @@
       resize: none; outline: none;
     }
 
-    /* Modal API Settings */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
-      display: none; align-items: center; justify-content: center; z-index: 50;
+    /* Context menu (sesuai tekan lama / klik kanan di riwayat) */
+    .ctx-menu {
+      position: fixed; z-index: 60;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 6px 0;
+      display: none;
+      flex-direction: column;
+      min-width: 160px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.5);
+      user-select: none;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      background: var(--bg-sidebar); border: 1px solid var(--border-strong);
-      border-radius: 16px; padding: 20px; width: 92%; max-width: 420px;
+    .ctx-menu.open { display: flex; }
+    .ctx-menu button {
+      width: 100%;
+      background: transparent; border: none; color: var(--text-primary);
+      padding: 8px 14px; border-radius: 0; font-size: 13px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
     }
-    .modal-card h3 { font-size: 16px; margin-bottom: 12px; }
-    .modal-card label { display: block; font-size: 12px; color: var(--text-secondary); margin: 10px 0 4px; }
-    .modal-card input {
-      width: 100%; padding: 9px 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary);
-    }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .ctx-menu button:first-child { border-radius: 8px 8px 0 0; }
+    .ctx-menu button:last-child { border-radius: 0 0 8px 8px; }
+    .ctx-menu button:hover { background: var(--bg-hover); }
 
     @media (max-width: 768px) {
       .sidebar { position: fixed; top: 0; bottom: 0; z-index: 30; transform: translateX(-100%); transition: transform 0.2s ease; }
@@ -309,10 +353,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
       </button>
     </div>
-    <div class="history-list" id="historyList">
-      <div class="history-label">Hari Ini</div>
-      <div class="history-item active">Sesi Cosmic AI Baru</div>
-    </div>
+    <div class="history-list" id="historyList"></div>
     <div class="sidebar-footer">
       <div class="avatar">CA</div>
       <div>
@@ -331,8 +372,6 @@
         </button>
         <select class="model-select" id="modelSelect">
           <option value="Cosmic-v2.0-Max" selected>Cosmic-v2.0-Max</option>
-          <option value="o3-mini">o3-mini</option>
-          <option value="claude-3-5-sonnet">claude-3-5-sonnet</option>
         </select>
       </div>
       <div class="topbar-right">
@@ -395,54 +434,337 @@
     </div>
   </div>
 
+  <!-- Context menu riwayat -->
+  <div class="ctx-menu" id="ctxMenu">
+    <button data-action="rename">Edit Nama</button>
+    <button data-action="delete">Hapus</button>
+  </div>
+
   <script>
     const DEFAULT_BASE_URL = "https://9router-production-8dbef2bd.up.railway.app";
     const DEFAULT_MODEL = "Cosmic-v2.0-Max";
     const EMBEDDED_API_KEY = "sk-ff74c00ccc52a6c7-uwzt0n-9b95e3c1";
     const baseUrl = DEFAULT_BASE_URL;
     const apiKey = EMBEDDED_API_KEY;
+
+    const SESSIONS_KEY = "cosmic_sessions";
+    let sessions = loadSessions();
+    let activeSessionId = null;
     let conversation = [];
     let isTempChat = false;
+    let busy = false;
+    let pendingEditIndex = -1;
+    let ctxTargetId = null;
 
+    /* ---------- Session & LocalStorage ---------- */
+    function loadSessions() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SESSIONS_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch { return []; }
+    }
+    function saveSessions() {
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+    }
+
+    function migrateLegacy() {
+      try {
+        const legacy = JSON.parse(localStorage.getItem("cosmic_session") || "null");
+        if (legacy && Array.isArray(legacy.conversation) && legacy.conversation.length) {
+          sessions.unshift({
+            id: "s" + Date.now().toString(36),
+            title: (legacy.conversation.find(m => m.role === "user")?.content || "Obrolan Lama").slice(0, 48),
+            updated: Date.now(),
+            messages: legacy.conversation.map(m => ({...m}))
+          });
+          localStorage.removeItem("cosmic_session");
+        }
+      } catch { /* ignore */ }
+    }
+
+    function ensureSession() {
+      if (isTempChat || activeSessionId) return;
+      const firstUser = conversation.find(m => m.role === "user");
+      const title = (firstUser?.content || "Obrolan Baru").slice(0, 48);
+      const s = { id: "s" + Date.now().toString(36), title, updated: Date.now(), messages: [] };
+      sessions.unshift(s);
+      activeSessionId = s.id;
+      s.messages = conversation.map(m => ({...m}));
+      s.updated = Date.now();
+      saveSessions();
+      renderHistory();
+    }
+    function touchSession() {
+      if (isTempChat || !activeSessionId) return;
+      const s = sessions.find(x => x.id === activeSessionId);
+      if (!s) return;
+      s.messages = conversation.map(m => ({...m}));
+      s.updated = Date.now();
+      saveSessions();
+      renderHistory();
+    }
+
+    /* ---------- History sidebar ---------- */
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      list.innerHTML = "";
+      if (sessions.length === 0) {
+        list.innerHTML = `<div class="history-label">Riwayat</div><div class="history-item" style="cursor:default;opacity:.5">Belum ada obrolan</div>`;
+        return;
+      }
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const groups = [
+        ["Hari Ini", s => s.updated >= startToday],
+        ["Sebelumnya", s => s.updated < startToday]
+      ];
+      for (const [label, pred] of groups) {
+        const items = sessions.filter(pred).sort((a, b) => b.updated - a.updated);
+        if (!items.length) continue;
+        list.innerHTML += `<div class="history-label">${escapeHtml(label)}</div>`;
+        for (const s of items) list.appendChild(historyItemEl(s));
+      }
+    }
+
+    function historyItemEl(s) {
+      const item = document.createElement("div");
+      item.className = "history-item" + (s.id === activeSessionId ? " active" : "");
+      item.dataset.id = s.id;
+      item.innerHTML = `<span class="h-title">${escapeHtml(s.title)}</span><button class="h-more" title="Opsi">⋯</button>`;
+      const titleEl = item.querySelector(".h-title");
+      const more = item.querySelector(".h-more");
+
+      const openMenu = (x, y) => {
+        ctxTargetId = s.id;
+        const menu = document.getElementById("ctxMenu");
+        menu.classList.add("open");
+        const mw = 170, mh = 88;
+        menu.style.left = Math.min(x, window.innerWidth - mw - 8) + "px";
+        menu.style.top = Math.min(y, window.innerHeight - mh - 8) + "px";
+      };
+
+      more.addEventListener("click", (e) => { e.stopPropagation(); openMenu(e.clientX, e.clientY); });
+      item.addEventListener("contextmenu", (e) => { e.preventDefault(); openMenu(e.clientX, e.clientY); });
+
+      // Long press
+      let lpTimer = null, lpFired = false;
+      item.addEventListener("touchstart", (e) => {
+        lpTimer = setTimeout(() => { lpFired = true; openMenu(e.touches[0].clientX, e.touches[0].clientY); }, 450);
+      }, { passive: true });
+      item.addEventListener("touchend", () => { clearTimeout(lpTimer); setTimeout(() => lpFired = false, 120); });
+      item.addEventListener("touchmove", () => clearTimeout(lpTimer));
+      item.addEventListener("touchcancel", () => clearTimeout(lpTimer));
+
+      item.addEventListener("click", () => {
+        if (lpFired) return;
+        loadSession(s.id);
+      });
+      return item;
+    }
+
+    function loadSession(id) {
+      const s = sessions.find(x => x.id === id);
+      if (!s) return;
+      activeSessionId = id;
+      conversation = s.messages.map(m => ({...m}));
+      pendingEditIndex = -1;
+      document.getElementById("emptyState").style.display = "none";
+      const messagesEl = document.getElementById("messages");
+      messagesEl.style.display = "flex";
+      messagesEl.innerHTML = "";
+      conversation.forEach((m, i) => {
+        messagesEl.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content));
+      });
+      document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
+      renderHistory();
+    }
+
+    function startRename(id) {
+      const item = document.querySelector(`.history-item[data-id="${id}"]`);
+      const s = sessions.find(x => x.id === id);
+      if (!item || !s) return;
+      const titleEl = item.querySelector(".h-title");
+      const input = document.createElement("input");
+      input.className = "h-edit-input";
+      input.value = s.title;
+      item.appendChild(input);
+      titleEl.style.display = "none";
+      item.querySelector(".h-more").style.display = "none";
+      input.focus(); input.select();
+      let done = false;
+      const commit = () => {
+        if (done) return; done = true;
+        s.title = input.value.trim() || s.title;
+        saveSessions();
+        renderHistory();
+      };
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") commit(); if (e.key === "Escape") { done = true; renderHistory(); } });
+      input.addEventListener("blur", commit);
+    }
+
+    function deleteSession(id) {
+      sessions = sessions.filter(x => x.id !== id);
+      saveSessions();
+      if (activeSessionId === id) newChat();
+      renderHistory();
+    }
+
+    function closeCtxMenu() {
+      document.getElementById("ctxMenu").classList.remove("open");
+      ctxTargetId = null;
+    }
+
+    /* ---------- Chat core ---------- */
     function toggleSidebar() {
       const sb = document.getElementById("sidebar");
       sb.classList.toggle("collapsed");
       document.getElementById("openSidebarBtn").style.display = sb.classList.contains("collapsed") ? "inline-flex" : "none";
     }
-
     function toggleTheme() {
       const html = document.documentElement;
       html.setAttribute("data-theme", html.getAttribute("data-theme") === "dark" ? "light" : "dark");
     }
-
     function toggleCanvas() {
       const drawer = document.getElementById("canvasDrawer");
       const btn = document.getElementById("canvasToggleBtn");
       drawer.classList.toggle("open");
       btn.classList.toggle("active", drawer.classList.contains("open"));
     }
-
     function toggleTempChat() {
       isTempChat = !isTempChat;
       document.getElementById("tempChatBtn").classList.toggle("active", isTempChat);
       document.getElementById("statusFooter").textContent = isTempChat
         ? "Mode Obrolan Sementara aktif • Riwayat tidak disimpan."
         : "Terhubung • Cosmic AI dapat membuat kesalahan.";
+      if (isTempChat) {
+        conversation = [];
+        activeSessionId = null;
+        pendingEditIndex = -1;
+        document.getElementById("emptyState").style.display = "block";
+        document.getElementById("messages").style.display = "none";
+        document.getElementById("messages").innerHTML = "";
+        document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
+      }
     }
 
+    function newChat() {
+      conversation = [];
+      activeSessionId = null;
+      pendingEditIndex = -1;
+      document.getElementById("messages").innerHTML = "";
+      document.getElementById("messages").style.display = "none";
+      document.getElementById("emptyState").style.display = "block";
+    }
+
+    /* ---------- Markdown rendering ---------- */
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
+    }
+
+    function renderInline(text) {
+      let s = escapeHtml(text);
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, `<a href="$2" target="_blank" rel="noopener">$1</a>`);
+      return s.replace(/\n/g, "<br>");
+    }
+
+    function renderMarkdown(raw) {
+      const blocks = [...raw.matchAll(/```(\w*)\n?([\s\S]*?)```/g)];
+      if (blocks.length > 0) {
+        document.getElementById("canvasEditor").value = blocks[blocks.length - 1][2].trim();
+      }
+      let html = "";
+      let last = 0;
+      for (const m of blocks) {
+        html += renderInline(raw.slice(last, m.index));
+        html += `<pre><code>${escapeHtml(m[2])}</code></pre>`;
+        last = m.index + m[0].length;
+      }
+      html += renderInline(raw.slice(last));
+      return html;
+    }
+
+    /* ---------- Message elements ---------- */
+    function userMsgEl(content, i) {
+      const div = document.createElement("div");
+      div.className = "msg-user";
+      const txt = document.createElement("div");
+      txt.className = "msg-user-text";
+      txt.textContent = content;
+      div.appendChild(txt);
+      const actions = document.createElement("div");
+      actions.className = "msg-actions msg-actions-user";
+      actions.innerHTML = `
+        <button class="mini-btn" data-a="copy">Salin</button>
+        <button class="mini-btn" data-a="edit">Edit</button>
+        <button class="mini-btn" data-a="regen">Hasilkan Ulang</button>`;
+      actions.querySelector('[data-a="copy"]').onclick = () => navigator.clipboard.writeText(content);
+      actions.querySelector('[data-a="edit"]').onclick = () => editMessage(i);
+      actions.querySelector('[data-a="regen"]').onclick = () => regenerate(i);
+      div.appendChild(actions);
+      return div;
+    }
+
+    function aiMsgEl(content) {
+      const div = document.createElement("div");
+      div.className = "msg-ai";
+      const c = document.createElement("div");
+      c.className = "msg-content";
+      c.innerHTML = renderMarkdown(content);
+      div.appendChild(c);
+      const actions = document.createElement("div");
+      actions.className = "msg-actions";
+      actions.innerHTML = `<button class="mini-btn">Salin</button><button class="mini-btn">Buka di Canvas</button>`;
+      actions.querySelector('button:first-child').onclick = () => navigator.clipboard.writeText(content);
+      actions.querySelector('button:last-child').onclick = toggleCanvas;
+      div.appendChild(actions);
+      return div;
+    }
+
+    function rebuildMessages() {
+      const el = document.getElementById("messages");
+      el.innerHTML = "";
+      conversation.forEach((m, i) => {
+        el.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content));
+      });
+      document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
+    }
+
+    /* ---------- User actions ---------- */
+    function editMessage(i) {
+      conversation = conversation.slice(0, i + 1);
+      pendingEditIndex = i;
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("messages").style.display = "flex";
+      rebuildMessages();
+      if (!isTempChat) touchSession();
+      document.getElementById("promptInput").value = conversation[i]?.content || "";
+      handleInput(document.getElementById("promptInput"));
+      document.getElementById("promptInput").focus();
+    }
+    function regenerate(i) {
+      conversation = conversation.slice(0, i + 1);
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("messages").style.display = "flex";
+      rebuildMessages();
+      if (!isTempChat) touchSession();
+      callAssistant();
+    }
+
+    /* ---------- Input handling ---------- */
     function handleInput(el) {
       el.style.height = "auto";
       el.style.height = Math.min(el.scrollHeight, 160) + "px";
       document.getElementById("sendBtn").classList.toggle("ready", el.value.trim().length > 0);
     }
-
     function handleKey(e) {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         sendMessage();
       }
     }
-
     function useChip(text) {
       const input = document.getElementById("promptInput");
       input.value = text;
@@ -450,61 +772,38 @@
       sendMessage();
     }
 
-    function newChat() {
-      conversation = [];
-      document.getElementById("messages").innerHTML = "";
-      document.getElementById("messages").style.display = "none";
-      document.getElementById("emptyState").style.display = "block";
+    /* ---------- API ---------- */
+    async function loadModels() {
+      const select = document.getElementById("modelSelect");
+      try {
+        const res = await fetch(`${baseUrl}/v1/models`, { headers: { "Authorization": `Bearer ${apiKey}` } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.data) && data.data.length > 0) {
+          select.innerHTML = data.data.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join("");
+          if (data.data.some(m => m.id === DEFAULT_MODEL)) select.value = DEFAULT_MODEL;
+        }
+      } catch (_) { /* keep default option */ }
     }
 
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
-    }
-
-    function formatText(text) {
-      const codeMatch = text.match(/```[\w]*\n([\s\S]*?)```/);
-      if (codeMatch) {
-        document.getElementById("canvasEditor").value = codeMatch[1].trim();
-      }
-      return escapeHtml(text).replace(/```[\w]*\n([\s\S]*?)```/g, "<pre><code>$1</code></pre>").replace(/\n/g, "<br>");
-    }
-
-    async function sendMessage() {
-      const input = document.getElementById("promptInput");
-      const text = input.value.trim();
-      if (!text) return;
-
-      document.getElementById("emptyState").style.display = "none";
+    async function callAssistant() {
+      busy = true;
+      document.getElementById("sendBtn").disabled = true;
       const messagesEl = document.getElementById("messages");
-      messagesEl.style.display = "flex";
-
-      input.value = "";
-      handleInput(input);
-
-      const userDiv = document.createElement("div");
-      userDiv.className = "msg-user";
-      userDiv.textContent = text;
-      messagesEl.appendChild(userDiv);
-
-      conversation.push({ role: "user", content: text });
-
       const aiDiv = document.createElement("div");
       aiDiv.className = "msg-ai";
-      const isAgent = document.getElementById("agentToggle").classList.contains("active");
-      aiDiv.innerHTML = `
-        ${isAgent ? `<details class="reasoning-box" open><summary>Langkah Penalaran</summary><div class="reasoning-steps">→ Menyusun respons…</div></details>` : ""}
-        <div class="msg-content">Memproses...</div>
-      `;
+      const contentEl = document.createElement("div");
+      contentEl.className = "msg-content";
+      contentEl.textContent = "Memproses...";
+      aiDiv.appendChild(contentEl);
       messagesEl.appendChild(aiDiv);
-      const contentEl = aiDiv.querySelector(".msg-content");
+      document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
 
       try {
-        console.log("Memulai request ke:", `${baseUrl}/v1/chat/completions`);
         const headers = {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${apiKey}`
         };
-
         const body = JSON.stringify({
           model: document.getElementById("modelSelect").value || DEFAULT_MODEL,
           messages: [
@@ -513,33 +812,52 @@
           ],
           stream: false
         });
-
-        const res = await fetch(`${baseUrl}/v1/chat/completions`, {
-          method: "POST",
-          headers,
-          body
-        });
-
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({ error: res.statusText }));
-          throw new Error(`HTTP ${res.status}: ${JSON.stringify(errorData)}`);
-        }
-        
+        const res = await fetch(`${baseUrl}/v1/chat/completions`, { method: "POST", headers, body });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const reply = data.choices?.[0]?.message?.content || "Tidak ada respons dari model.";
         conversation.push({ role: "assistant", content: reply });
-        contentEl.innerHTML = formatText(reply);
-
+        contentEl.innerHTML = renderMarkdown(reply);
         const actions = document.createElement("div");
         actions.className = "msg-actions";
-        actions.innerHTML = `<button class="mini-btn" onclick="navigator.clipboard.writeText(this.parentElement.previousElementSibling.innerText)">Salin</button><button class="mini-btn" onclick="toggleCanvas()">Buka di Canvas</button>`;
+        actions.innerHTML = `<button class="mini-btn">Salin</button><button class="mini-btn">Buka di Canvas</button>`;
+        actions.querySelector('button:first-child').onclick = () => navigator.clipboard.writeText(reply);
+        actions.querySelector('button:last-child').onclick = toggleCanvas;
         aiDiv.appendChild(actions);
+        if (!isTempChat) touchSession();
       } catch (err) {
-        console.error("Error Detail:", err);
-        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Error: ${err.message}.</span>`;
+        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Gagal terhubung: ${escapeHtml(err.message)}</span>`;
+      } finally {
+        busy = false;
+        document.getElementById("sendBtn").disabled = false;
+        document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
       }
+    }
 
+    async function sendMessage() {
+      const input = document.getElementById("promptInput");
+      const text = input.value.trim();
+      if (!text || busy) return;
+
+      document.getElementById("emptyState").style.display = "none";
+      const messagesEl = document.getElementById("messages");
+      messagesEl.style.display = "flex";
+
+      input.value = "";
+      handleInput(input);
+
+      if (pendingEditIndex >= 0) {
+        conversation[pendingEditIndex] = { role: "user", content: text };
+        pendingEditIndex = -1;
+      } else {
+        conversation.push({ role: "user", content: text });
+      }
+      if (!isTempChat) ensureSession();
+
+      messagesEl.appendChild(userMsgEl(text, conversation.length - 1));
       document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
+
+      await callAssistant();
     }
 
     function copyCanvas() { navigator.clipboard.writeText(document.getElementById("canvasEditor").value); }
@@ -551,6 +869,20 @@
       a.click();
     }
 
+    /* ---------- Init ---------- */
+    document.getElementById("ctxMenu").addEventListener("click", (e) => {
+      const action = e.target.getAttribute("data-action");
+      if (action === "rename" && ctxTargetId) { closeCtxMenu(); startRename(ctxTargetId); }
+      if (action === "delete" && ctxTargetId) { closeCtxMenu(); deleteSession(ctxTargetId); }
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#ctxMenu")) closeCtxMenu();
+    });
+
+    migrateLegacy();
+    renderHistory();
+    loadModels();
+
     // Service Worker registration
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -560,72 +892,11 @@
       });
     }
 
-    // F-07: Local History Persistence
-    const SESSION_KEY = 'cosmic_session';
-    function saveSession() {
-      if (!isTempChat) {
-        localStorage.setItem(SESSION_KEY, JSON.stringify({
-          conversation: conversation,
-          model: document.getElementById('modelSelect').value,
-          theme: document.documentElement.getAttribute('data-theme'),
-          tempChat: isTempChat
-        }));
-      }
-    }
-    function loadSession() {
-      try {
-        const data = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-        if (data && !isTempChat) {
-          conversation = data.conversation || [];
-          document.getElementById('modelSelect').value = data.model || DEFAULT_MODEL;
-          if (data.theme) document.documentElement.setAttribute('data-theme', data.theme);
-          if (conversation.length > 0) {
-            document.getElementById('emptyState').style.display = 'none';
-            document.getElementById('messages').style.display = 'flex';
-            const messagesEl = document.getElementById('messages');
-            messagesEl.innerHTML = '';
-            conversation.forEach(msg => {
-              const div = document.createElement('div');
-              div.className = msg.role === 'user' ? 'msg-user' : 'msg-ai';
-              div.innerHTML = msg.role === 'user' ? msg.content : formatText(msg.content);
-              messagesEl.appendChild(div);
-            });
-          }
-        }
-      } catch (_) { /* ignore */ }
-    }
-
-    // Hook untuk simpan sesi otomatis
-    const originalSendMessage = sendMessage;
-    sendMessage = async function() {
-      await originalSendMessage.apply(this, arguments);
-      saveSession();
-    };
-    const originalNewChat = newChat;
-    newChat = function() {
-      originalNewChat.apply(this, arguments);
-      localStorage.removeItem(SESSION_KEY);
-    };
-    const originalToggleTempChat = toggleTempChat;
-    toggleTempChat = function() {
-      originalToggleTempChat.apply(this, arguments);
-      if (isTempChat) {
-        saveSession(); // simpan sebelum hapus
-        localStorage.removeItem(SESSION_KEY);
-      } else {
-        loadSession();
-      }
-    };
-
-    // Load session on startup
-    loadSession();
-
     // Auto-hide sidebar on mobile by default
     if (window.innerWidth <= 768) {
       document.getElementById('sidebar').classList.add('collapsed');
       document.getElementById('openSidebarBtn').style.display = 'inline-flex';
     }
-  </script>
   </script>
 </body>
 </html>
