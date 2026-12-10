@@ -341,9 +341,8 @@
     .ctx-menu button:hover { background: var(--bg-hover); }
 
     @media (max-width: 768px) {
-      .sidebar { position: fixed; top: 0; bottom: 0; z-index: 30; transform: translateX(-100%); transition: transform 0.2s ease; }
-      .sidebar.collapsed { transform: translateX(-100%); }
-      .sidebar:not(.collapsed) { transform: translateX(0); }
+      .sidebar { position: fixed; top: 0; bottom: 0; z-index: 30; left: 0; width: 260px; transform: translateX(0); transition: transform 0.2s ease; }
+      .sidebar.collapsed { transform: translateX(-260px); }
       .canvas-drawer { position: fixed; inset: 0; width: 100%; z-index: 40; }
       .model-select { max-width: 110px; }
     }
@@ -448,11 +447,10 @@
 
         // Long press for mobile context menu
         let lpTimer = null;
-        item.addEventListener("touchstart", () => {
+        item.addEventListener("touchstart", (e) => {
           lpTimer = setTimeout(() => {
             ctxTargetId = s.id;
             const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
-            const t = event ? event.touches[0] : null;
             const rect = item.getBoundingClientRect();
             menu.style.left = (rect.right + 8) + "px";
             menu.style.top = (rect.top + 6) + "px";
@@ -612,13 +610,30 @@
         let finalContent = "";
 
         if (prompt.includes("gambar") || prompt.includes("lukis") || prompt.includes("draw")) {
-          stepEl.innerHTML = "→ Deteksi gambar<br>→ Generate via Image API<br>";
+          stepEl.innerHTML = "→ Deteksi gambar<br>→ Menghubungkan ke API...<br>";
+          // Coba model stabilitas atau flux jika tersedia, atau tetap gemini dengan retry
           const imgRes = await fetchJSON(`${baseUrl}/v1/images/generations`, {
             method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-            body: JSON.stringify({ model: "gemini/gemini-3.1-flash-image-preview", prompt: prompt, size: "1024x1024" })
+            body: JSON.stringify({ 
+              model: "gemini/gemini-3.1-flash-image-preview", 
+              prompt: prompt, 
+              size: "1024x1024",
+              quality: "hd"
+            })
           });
-          if (imgRes.data?.[0]?.url) { finalContent = `IMAGE_URL:${imgRes.data[0].url}`; stepEl.innerHTML += "→ Selesai.<br>"; }
-          else throw new Error("Gagal generate gambar");
+          if (imgRes.data?.[0]?.url) { 
+            finalContent = `IMAGE_URL:${imgRes.data[0].url}`; 
+            stepEl.innerHTML += "→ Gambar berhasil dibuat.<br>"; 
+          }
+          else if (imgRes.error) {
+            const errMsg = imgRes.error.message || "Gagal generate gambar";
+            if (errMsg.includes("429") || errMsg.includes("quota") || errMsg.includes("rate")) {
+              throw new Error("Kuota API gambar sedang penuh (429). Coba lagi nanti atau gunakan model lain.");
+            } else {
+              throw new Error("Gagal membuat gambar: " + errMsg);
+            }
+          }
+          else throw new Error("Gagal generate gambar (Kosong)");
         }
         else if (document.getElementById("searchToggle").classList.contains("active")) {
           stepEl.innerHTML = "→ Mencari web...<br>";
@@ -754,7 +769,10 @@
       }
     };
 
-    loadModels(); renderHistory(); syncBackdrop();
+    loadModels(); renderHistory();
+    // Pastikan sidebar terbuka by default
+    document.getElementById("sidebar").classList.remove("collapsed");
+    syncBackdrop();
     window.addEventListener("resize", syncBackdrop);
   </script>
 </body>
