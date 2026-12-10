@@ -704,21 +704,30 @@
     }
 
     async function loadModels() {
+      const select = document.getElementById("modelSelect");
       try {
         const res = await fetch(`${baseUrl}/v1/models`, { headers: { "Authorization": `Bearer ${apiKey}` } });
         const data = await res.json();
-        const select = document.getElementById("modelSelect");
-        select.innerHTML = (data.data || []).map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join("");
+        // Hanya tampilkan model COMBO yang tersedia (mis. Cosmic-v2.0-Max)
+        const combos = (data.data || []).filter(m => m.owned_by === "combo");
+        const list = combos.length ? combos : (data.data || []);
+        select.innerHTML = list.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join("");
         select.value = "Cosmic-v2.0-Max";
       } catch(e) {}
     }
 
     function toggleSidebar() {
-      const sb = document.getElementById("sidebar"); const bd = document.getElementById("backdrop");
-      const open = sb.classList.contains("collapsed");
+      const sb = document.getElementById("sidebar");
       sb.classList.toggle("collapsed");
-      bd.classList.toggle("show", open);
-      document.getElementById("openSidebarBtn").style.display = open ? "block" : "none";
+      syncBackdrop();
+    }
+    function syncBackdrop() {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("backdrop");
+      const open = !sb.classList.contains("collapsed");
+      // Di mobile: backdrop muncul saat sidebar terbuka. Klik di luar sidebar (backdrop) = tutup sidebar.
+      bd.classList.toggle("show", open && window.innerWidth <= 768);
+      document.getElementById("openSidebarBtn").style.display = open ? "none" : "inline-flex";
     }
     function toggleTheme() { document.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); }
     function toggleCanvas() { document.getElementById("canvasDrawer").classList.toggle("open"); }
@@ -745,8 +754,8 @@
       }
     };
 
-    loadModels(); renderHistory();
-    if(window.innerWidth <= 768) toggleSidebar();
+    loadModels(); renderHistory(); syncBackdrop();
+    window.addEventListener("resize", syncBackdrop);
   </script>
 </body>
 </html>
