@@ -53,7 +53,6 @@
       overflow: hidden;
     }
 
-    /* Sidebar */
     .sidebar {
       width: 260px;
       background: var(--bg-sidebar);
@@ -103,10 +102,11 @@
       align-items: center;
       gap: 8px;
       user-select: none;
+      position: relative;
     }
     .history-item .h-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .history-item .h-more {
-      opacity: 0;
+      opacity: 1;
       color: var(--text-muted);
       font-size: 15px;
       line-height: 1;
@@ -116,7 +116,6 @@
       border: none;
       cursor: pointer;
     }
-    .history-item:hover .h-more { opacity: 1; }
     .history-item:hover, .history-item.active { background: var(--bg-hover); color: var(--text-primary); }
     .history-item.active { font-weight: 600; }
     .history-item .h-edit-input {
@@ -138,6 +137,15 @@
       display: flex; align-items: center; justify-content: center;
       font-weight: 700; font-size: 12px;
     }
+
+    /* Backdrop */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 25;
+      background: rgba(0,0,0,.35);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .backdrop.show { opacity: 1; pointer-events: auto; }
 
     /* Main Layout */
     .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
@@ -207,7 +215,7 @@
       white-space: pre-wrap;
     }
     .msg-ai { align-self: flex-start; width: 100%; font-size: 15px; line-height: 1.65; }
-    
+
     .reasoning-box {
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -242,7 +250,7 @@
     .msg-content strong { font-weight: 700; color: var(--text-primary); }
     .msg-content em { font-style: italic; }
     .msg-content a { color: var(--text-primary); text-decoration: underline; text-decoration-style: dotted; }
-    
+
     .msg-actions { display: flex; gap: 8px; margin-top: 8px; }
     .msg-actions-user { justify-content: flex-end; }
     .mini-btn {
@@ -354,6 +362,8 @@
     </div>
   </aside>
 
+  <div class="backdrop" id="backdrop" onclick="toggleSidebar()"></div>
+
   <div class="main-wrap">
     <header class="topbar">
       <div class="topbar-left">
@@ -397,7 +407,7 @@
       </div>
       <aside class="canvas-drawer" id="canvasDrawer">
         <div class="canvas-header"><span>Cosmic Canvas</span><div style="display:flex;gap:6px;"><button class="mini-btn" onclick="copyCanvas()">Salin</button><button class="mini-btn" onclick="toggleCanvas()">Tutup</button></div></div>
-        <textarea class="canvas-editor" id=\"canvasEditor\" placeholder=\"// Kode atau dokumen akan muncul di sini...\"></textarea>
+        <textarea class="canvas-editor" id="canvasEditor" placeholder="// Kode atau dokumen akan muncul di sini...\"></textarea>
       </aside>
     </div>
   </div>
@@ -411,7 +421,7 @@
     const apiKey = EMBEDDED_API_KEY;
 
     let sessions = JSON.parse(localStorage.getItem("cosmic_sessions") || "[]");
-    let activeSessionId = null, conversation = [], isTempChat = false, busy = false, pendingEditIndex = -1, ctxTargetId = null;
+    let activeSessionId = null, conversation = [], isTempChat = false, busy = false, ctxTargetId = null;
 
     function saveSessions() { localStorage.setItem("cosmic_sessions", JSON.stringify(sessions)); }
 
@@ -421,33 +431,101 @@
       sessions.sort((a,b) => b.updated - a.updated).forEach(s => {
         const item = document.createElement("div");
         item.className = "history-item" + (s.id === activeSessionId ? " active" : "");
+        item.dataset.id = s.id;
         item.innerHTML = `<span class="h-title">${s.title}</span><button class="h-more">⋯</button>`;
-        item.onclick = (e) => { if(!e.target.closest('.h-more')) loadSession(s.id); };
-        item.querySelector('.h-more').onclick = (e) => {
-          e.stopPropagation(); ctxTargetId = s.id;
+        item.querySelector(".h-title").onclick = (e) => { e.stopPropagation(); loadSession(s.id); };
+        item.addEventListener("click", () => loadSession(s.id));
+
+        const more = item.querySelector(".h-more");
+        more.onclick = (e) => {
+          e.stopPropagation(); e.preventDefault();
+          ctxTargetId = s.id;
           const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
-          menu.style.left = e.clientX + "px"; menu.style.top = e.clientY + "px";
+          const r = item.getBoundingClientRect();
+          menu.style.left = (r.right + 8) + "px";
+          menu.style.top = (r.top + 6) + "px";
         };
+
+        // Long press for mobile context menu
+        let lpTimer = null;
+        item.addEventListener("touchstart", () => {
+          lpTimer = setTimeout(() => {
+            ctxTargetId = s.id;
+            const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
+            const t = event ? event.touches[0] : null;
+            const rect = item.getBoundingClientRect();
+            menu.style.left = (rect.right + 8) + "px";
+            menu.style.top = (rect.top + 6) + "px";
+          }, 450);
+        }, { passive: true });
+        item.addEventListener("touchend", () => clearTimeout(lpTimer));
+        item.addEventListener("touchmove", () => clearTimeout(lpTimer));
+
         list.appendChild(item);
       });
     }
 
     function loadSession(id) {
       const s = sessions.find(x => x.id === id); if(!s) return;
-      activeSessionId = id; conversation = [...s.messages];
+      activeSessionId = id; conversation = JSON.parse(JSON.stringify(s.messages));
       document.getElementById("emptyState").style.display = "none";
       const mEl = document.getElementById("messages"); mEl.style.display = "flex"; mEl.innerHTML = "";
       conversation.forEach((m, i) => mEl.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content)));
       renderHistory();
     }
 
-    function newChat() { activeSessionId = null; conversation = []; document.getElementById("messages").innerHTML = ""; document.getElementById("messages").style.display = "none"; document.getElementById("emptyState").style.display = "block"; }
+    function newChat() {
+      activeSessionId = null; conversation = [];
+      const mEl = document.getElementById("messages"); mEl.innerHTML = ""; mEl.style.display = "none";
+      document.getElementById("emptyState").style.display = "block";
+    }
+
+    /* --- Rename / Delete (inline, no prompt() in WebView) --- */
+    function deleteSession(id) {
+      sessions = sessions.filter(x => x.id !== id);
+      saveSessions();
+      closeCtxMenu();
+      if (activeSessionId === id) newChat();
+      renderHistory();
+    }
+
+    function startRename(itemEl, s) {
+      const titleSpan = itemEl.querySelector(".h-title");
+      const input = document.createElement("input");
+      input.className = "h-edit-input";
+      input.value = s.title;
+      titleSpan.style.display = "none";
+      const more = itemEl.querySelector(".h-more"); more.style.display = "none";
+      itemEl.insertAdjacentElement("afterbegin", input);
+      input.focus(); input.select();
+      let done = false;
+      const finish = () => {
+        if (done) return; done = true;
+        s.title = input.value.trim() || s.title;
+        saveSessions();
+        input.remove();
+        titleSpan.style.display = "";
+        more.style.display = "";
+        renderHistory();
+      };
+      input.onkeydown = (e) => { if (e.key === "Enter") finish(); if (e.key === "Escape") { done = true; input.remove(); titleSpan.style.display = ""; more.style.display = ""; renderHistory(); } };
+      input.onblur = finish;
+    }
+
+    function closeCtxMenu() {
+      document.getElementById("ctxMenu").classList.remove("open");
+      ctxTargetId = null;
+    }
+
+    /* --- Markdown --- */
+    function escapeHtml(str) {
+      return str.replace(/[&<>\"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
+    }
 
     function renderMarkdown(raw) {
-      let s = raw.replace(/[&<>\"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
-      s = s.replace(/```(\w*)\n?([\s\S]*?)```/g, (m, lang, code) => {
+      let s = raw.replace(/```(\w*)\n?([\s\S]*?)```/g, (m, lang, code) => {
         document.getElementById("canvasEditor").value = code.trim();
-        return `<pre><code>${code.trim()}</code></pre>`;
+        return `<pre><code>${escapeHtml(code.trim())}</code></pre>`;
       });
       s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
       s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
@@ -455,128 +533,174 @@
       return s;
     }
 
+    /* --- Messages --- */
     function userMsgEl(content, i) {
       const div = document.createElement("div"); div.className = "msg-user";
-      div.innerHTML = `<div>${content}</div><div class="msg-actions msg-actions-user"><button class="mini-btn" onclick="editMsg(${i})">Edit</button><button class="mini-btn" onclick="regen(${i})">Ulang</button></div>`;
+      div.innerHTML = `<div>${escapeHtml(content).replace(/\n/g,"<br>")}</div><div class="msg-actions msg-actions-user"><button class="mini-btn" onclick="editMsg(${i})">Edit</button><button class="mini-btn" onclick="regen(${i})">Ulang</button></div>`;
       return div;
     }
 
     function aiMsgEl(content) {
       const div = document.createElement("div"); div.className = "msg-ai";
       const c = document.createElement("div"); c.className = "msg-content";
-      if (content.startsWith("IMAGE_URL:")) {
-        c.innerHTML = `<img src="${content.replace("IMAGE_URL:","")}" alt="Generated Image">`;
-      } else {
-        c.innerHTML = renderMarkdown(content);
-      }
+      if (content.startsWith("IMAGE_URL:")) c.innerHTML = `<img src="${escapeHtml(content.replace("IMAGE_URL:",""))}" alt="Generated Image">`;
+      else c.innerHTML = renderMarkdown(content);
       div.appendChild(c);
+      div.appendChild(Object.assign(document.createElement("div"), { className: "msg-actions", innerHTML: `<button class="mini-btn">Salin</button><button class="mini-btn">Buka di Canvas</button>` }));
+      div.querySelector('button:first-child').onclick = () => navigator.clipboard.writeText(content);
+      div.querySelector('button:last-child').onclick = toggleCanvas;
       return div;
     }
 
+    function rebuildMessages() {
+      const el = document.getElementById("messages"); el.innerHTML = "";
+      conversation.forEach((m, i) => el.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content)));
+      const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
+    }
+
+    /* --- Edit message: delete all messages AFTER it, replace with edited --- */
+    function editMsg(i) {
+      conversation = conversation.slice(0, i + 1);  // keep up to edited message
+      document.getElementById("promptInput").value = conversation[i].content;
+      rebuildMessages();
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("messages").style.display = "flex";
+      handleInput(document.getElementById("promptInput"));
+      document.getElementById("promptInput").focus();
+    }
+    function regen(i) {
+      conversation = conversation.slice(0, i + 1);
+      rebuildMessages();
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("messages").style.display = "flex";
+      callAssistant();
+    }
+
+    /* --- Robust fetch JSON (handles SSE too) --- */
+    async function fetchJSON(url, opts) {
+      const res = await fetch(url, opts);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const text = await res.text();
+      let parsed;
+      try { parsed = JSON.parse(text); }
+      catch {
+        // SSE stream fallback: extract last `data: {...}` block
+        const lines = text.split("\n").filter(l => l.startsWith("data: "));
+        if (!lines.length) throw new Error("Respon tidak valid (bukan JSON)");
+        const last = lines[lines.length - 1].slice(6).trim();
+        parsed = JSON.parse(last);
+      }
+      return parsed;
+    }
+
+    /* --- AI call: FAST (stream:false, reasoning_effort minimal) --- */
     async function callAssistant() {
       busy = true; document.getElementById("sendBtn").disabled = true;
       const mEl = document.getElementById("messages");
       const aiDiv = document.createElement("div"); aiDiv.className = "msg-ai";
       const cEl = document.createElement("div"); cEl.className = "msg-content";
-      const reasonEl = document.createElement("div"); reasonEl.className = "reasoning-box";
-      reasonEl.innerHTML = "<summary>Berpikir...</summary><div class='reasoning-steps'></div>";
-      aiDiv.appendChild(reasonEl); aiDiv.appendChild(cEl); mEl.appendChild(aiDiv);
-      const steps = reasonEl.querySelector(".reasoning-steps");
+      cEl.textContent = "Menjawab...";
+      aiDiv.appendChild(cEl); mEl.appendChild(aiDiv);
+      const scroll = document.getElementById("chatScroll"); scroll.scrollTop = scroll.scrollHeight;
+      const steps = document.createElement("div"); steps.className = "reasoning-box";
+      steps.innerHTML = "<summary>Proses cepat…</summary><div class='reasoning-steps'></div>";
+      aiDiv.insertBefore(steps, cEl);
+      const stepEl = steps.querySelector(".reasoning-steps");
 
       try {
         const prompt = conversation[conversation.length - 1].content.toLowerCase();
         let finalContent = "";
 
-        // Skill: Image Generation
         if (prompt.includes("gambar") || prompt.includes("lukis") || prompt.includes("draw")) {
-          steps.innerHTML += "→ Mendeteksi permintaan gambar...<br>→ Menghasilkan gambar via DALL-E...<br>";
-          const imgRes = await fetch(`${baseUrl}/v1/images/generations`, {
+          stepEl.innerHTML = "→ Deteksi gambar<br>→ Generate via Image API<br>";
+          const imgRes = await fetchJSON(`${baseUrl}/v1/images/generations`, {
             method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
             body: JSON.stringify({ model: "gemini/gemini-3.1-flash-image-preview", prompt: prompt, size: "1024x1024" })
           });
-          const imgData = await imgRes.json();
-          if (imgData.data?.[0]?.url) {
-            finalContent = `IMAGE_URL:${imgData.data[0].url}`;
-            steps.innerHTML += "→ Gambar berhasil dibuat.<br>";
-          } else throw new Error("Gagal generate gambar");
-        } 
-        // Skill: Web Search (if Search active)
-        else if (document.getElementById("searchToggle").classList.contains("active")) {
-          steps.innerHTML += "→ Mencari di web...<br>";
-          const sRes = await fetch(`${baseUrl}/v1/search`, {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-            body: JSON.stringify({ model: "tavily", query: prompt })
-          });
-          const sData = await sRes.json();
-          const context = (sData.results || []).map(r => `Source: ${r.url}\nContent: ${r.snippet}`).join("\n\n");
-          steps.innerHTML += `→ Menemukan ${sData.results?.length || 0} hasil.<br>→ Menyusun jawaban...<br>`;
-          conversation.push({ role: "system", content: `Gunakan konteks pencarian web berikut jika relevan:\n${context}` });
-          
-          const chatRes = await fetch(`${baseUrl}/v1/chat/completions`, {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: conversation })
-          });
-          const chatData = await chatRes.json();
-          finalContent = chatData.choices[0].message.content;
+          if (imgRes.data?.[0]?.url) { finalContent = `IMAGE_URL:${imgRes.data[0].url}`; stepEl.innerHTML += "→ Selesai.<br>"; }
+          else throw new Error("Gagal generate gambar");
         }
-        // Skill: Web Fetch (if URL detected)
+        else if (document.getElementById("searchToggle").classList.contains("active")) {
+          stepEl.innerHTML = "→ Mencari web...<br>";
+          const sRes = await fetchJSON(`${baseUrl}/v1/search`, {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+            body: JSON.stringify({ model: "tavily", query: prompt, max_results: 3 })
+          });
+          const context = ((sRes.results || [])).map(r => `Sumber: ${r.url}\n${r.snippet || ""}`).join("\n\n");
+          stepEl.innerHTML = `→ ${sRes.results?.length || 0} hasil ditemukan<br>→ Menjawab...<br>`;
+          const chatMsgs = [
+            { role: "system", content: "Gunakan konteks web berikut jika relevan:\n" + context },
+            ...conversation
+          ];
+          const cRes = await fetchJSON(`${baseUrl}/v1/chat/completions`, {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: chatMsgs, stream: false, reasoning_effort: "minimal" })
+          });
+          finalContent = cRes.choices[0].message.content;
+        }
         else if (prompt.includes("http")) {
           const url = prompt.match(/https?:\/\/[^\s]+/)?.[0];
-          steps.innerHTML += `→ Membaca konten dari ${url}...<br>`;
-          const fRes = await fetch(`${baseUrl}/v1/web/fetch`, {
+          stepEl.innerHTML = `→ Baca ${url}<br>→ Ekstrak konten...<br>`;
+          const fRes = await fetchJSON(`${baseUrl}/v1/web/fetch`, {
             method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
             body: JSON.stringify({ model: "jina-reader", url: url })
           });
-          const fData = await fRes.json();
-          steps.innerHTML += "→ Konten berhasil diekstrak.<br>→ Menganalisis...<br>";
-          conversation.push({ role: "system", content: `Konteks dari URL ${url}:\n${fData.content?.text || "Gagal mengambil konten"}` });
-          
-          const chatRes = await fetch(`${baseUrl}/v1/chat/completions`, {
+          stepEl.innerHTML += "→ Konten tersedia<br>→ Menganalisis...<br>";
+          const chatMsgs = [
+            { role: "system", content: "Konteks dari URL " + url + ":\n" + (fRes.content?.text || "") },
+            ...conversation
+          ];
+          const cRes = await fetchJSON(`${baseUrl}/v1/chat/completions`, {
             method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: conversation })
+            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: chatMsgs, stream: false, reasoning_effort: "minimal" })
           });
-          const chatData = await chatRes.json();
-          finalContent = chatData.choices[0].message.content;
+          finalContent = cRes.choices[0].message.content;
         }
-        // Default Chat
         else {
-          steps.innerHTML += "→ Berpikir secara mendalam...<br>";
-          const chatRes = await fetch(`${baseUrl}/v1/chat/completions`, {
+          stepEl.innerHTML = "→ Berpikir...<br>";
+          const cRes = await fetchJSON(`${baseUrl}/v1/chat/completions`, {
             method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: conversation })
+            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: conversation, stream: false, reasoning_effort: "minimal" })
           });
-          const chatData = await chatRes.json();
-          finalContent = chatData.choices[0].message.content;
+          finalContent = cRes.choices[0].message.content;
         }
 
         conversation.push({ role: "assistant", content: finalContent });
-        if (finalContent.startsWith("IMAGE_URL:")) {
-          cEl.innerHTML = `<img src="${finalContent.replace("IMAGE_URL:","")}">`;
-        } else {
-          cEl.innerHTML = renderMarkdown(finalContent);
-        }
-        if(!isTempChat) {
-          if(!activeSessionId) {
-            activeSessionId = "s"+Date.now();
-            sessions.unshift({ id: activeSessionId, title: conversation[0].content.slice(0,30), messages: conversation, updated: Date.now() });
-          } else {
-            const s = sessions.find(x => x.id === activeSessionId);
-            s.messages = [...conversation]; s.updated = Date.now();
-          }
-          saveSessions(); renderHistory();
-        }
-      } catch (e) { cEl.innerHTML = `<span style="color:red">Error: ${e.message}</span>`; }
-      finally { busy = false; document.getElementById("sendBtn").disabled = false; }
+        if (finalContent.startsWith("IMAGE_URL:")) cEl.innerHTML = `<img src="${escapeHtml(finalContent.replace("IMAGE_URL:",""))}" alt="Generated Image">`;
+        else cEl.innerHTML = renderMarkdown(finalContent);
+
+        if (!isTempChat) touchSession();
+
+      } catch (e) {
+        cEl.innerHTML = `<span style="color:red">Error: ${escapeHtml(e.message)}</span>`;
+      } finally {
+        busy = false; document.getElementById("sendBtn").disabled = false;
+        const scroll2 = document.getElementById("chatScroll"); scroll2.scrollTop = scroll2.scrollHeight;
+      }
     }
 
     async function sendMessage() {
       const input = document.getElementById("promptInput"); const text = input.value.trim(); if(!text || busy) return;
       document.getElementById("emptyState").style.display = "none";
       const mEl = document.getElementById("messages"); mEl.style.display = "flex";
-      input.value = ""; input.style.height = "auto";
+      input.value = ""; handleInput(input);
       conversation.push({ role: "user", content: text });
-      mEl.appendChild(userMsgEl(text, conversation.length-1));
+      mEl.appendChild(userMsgEl(text, conversation.length - 1));
+      touchSession();
       await callAssistant();
+    }
+
+    function touchSession() {
+      if (isTempChat) return;
+      if (!activeSessionId) {
+        const firstUser = conversation.find(m => m.role === "user");
+        activeSessionId = "s" + Date.now().toString(36);
+        sessions.unshift({ id: activeSessionId, title: (firstUser?.content || "Obrolan Baru").slice(0, 40), messages: JSON.parse(JSON.stringify(conversation)), updated: Date.now() });
+      } else {
+        const s = sessions.find(x => x.id === activeSessionId);
+        s.messages = JSON.parse(JSON.stringify(conversation)); s.updated = Date.now();
+      }
+      saveSessions(); renderHistory();
     }
 
     async function loadModels() {
@@ -584,28 +708,41 @@
         const res = await fetch(`${baseUrl}/v1/models`, { headers: { "Authorization": `Bearer ${apiKey}` } });
         const data = await res.json();
         const select = document.getElementById("modelSelect");
-        select.innerHTML = (data.data || []).map(m => `<option value="${m.id}">${m.id}</option>`).join("");
+        select.innerHTML = (data.data || []).map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join("");
         select.value = "Cosmic-v2.0-Max";
       } catch(e) {}
     }
 
-    function toggleSidebar() { document.getElementById("sidebar").classList.toggle("collapsed"); document.getElementById("openSidebarBtn").style.display = document.getElementById("sidebar").classList.contains("collapsed") ? "block" : "none"; }
+    function toggleSidebar() {
+      const sb = document.getElementById("sidebar"); const bd = document.getElementById("backdrop");
+      const open = sb.classList.contains("collapsed");
+      sb.classList.toggle("collapsed");
+      bd.classList.toggle("show", open);
+      document.getElementById("openSidebarBtn").style.display = open ? "block" : "none";
+    }
     function toggleTheme() { document.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); }
     function toggleCanvas() { document.getElementById("canvasDrawer").classList.toggle("open"); }
     function toggleTempChat() { isTempChat = !isTempChat; document.getElementById("tempChatBtn").classList.toggle("active"); }
     function handleInput(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; document.getElementById("sendBtn").classList.toggle("ready", el.value.trim().length > 0); }
     function handleKey(e) { if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
     function useChip(t) { document.getElementById("promptInput").value = t; handleInput(document.getElementById("promptInput")); sendMessage(); }
-    function editMsg(i) { document.getElementById("promptInput").value = conversation[i].content; conversation = conversation.slice(0,i); rebuild(); }
-    function regen(i) { conversation = conversation.slice(0,i+1); rebuild(); callAssistant(); }
-    function rebuild() { const mEl = document.getElementById("messages"); mEl.innerHTML = ""; conversation.forEach((m,i) => mEl.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content))); }
-    
-    document.addEventListener("click", (e) => { if(!e.target.closest("#ctxMenu") && !e.target.closest(".h-more")) document.getElementById("ctxMenu").classList.remove("open"); });
+    function copyCanvas() { navigator.clipboard.writeText(document.getElementById("canvasEditor").value); }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#ctxMenu")) closeCtxMenu();
+    });
     document.getElementById("ctxMenu").onclick = (e) => {
       const act = e.target.dataset.action;
-      if(act === "delete") { sessions = sessions.filter(x => x.id !== ctxTargetId); saveSessions(); renderHistory(); if(activeSessionId === ctxTargetId) newChat(); }
-      if(act === "rename") { const s = sessions.find(x => x.id === ctxTargetId); const n = prompt("Edit Nama:", s.title); if(n) { s.title = n; saveSessions(); renderHistory(); } }
-      document.getElementById("ctxMenu").classList.remove("open");
+      if (!act || !ctxTargetId) return;
+      const targetId = ctxTargetId;
+      const s = sessions.find(x => x.id === targetId);
+      if (act === "delete") {
+        deleteSession(targetId);
+      } else if (act === "rename" && s) {
+        closeCtxMenu();
+        const itemEl = document.querySelector(`.history-item[data-id="${CSS.escape(targetId)}"]`);
+        if (itemEl) startRename(itemEl, s);
+      }
     };
 
     loadModels(); renderHistory();
