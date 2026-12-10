@@ -334,9 +334,6 @@
         </select>
       </div>
       <div class="topbar-right">
-        <button class="icon-btn" onclick="openApiModal()" title="Konfigurasi 9Router API">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
-        </button>
         <button class="icon-btn" id="canvasToggleBtn" onclick="toggleCanvas()" title="Canvas">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
         </button>
@@ -396,26 +393,12 @@
     </div>
   </div>
 
-  <!-- Modal Config 9Router -->
-  <div class="modal-backdrop" id="apiModal">
-    <div class="modal-card">
-      <h3>Konfigurasi Endpoint 9Router</h3>
-      <label>Base URL</label>
-      <input type="text" id="baseUrlInput" value="https://9router-production-8dbef2bd.up.railway.app" />
-      <label>API Key (Opsional jika 9Router membutuhkan token)</label>
-      <input type="password" id="apiKeyInput" placeholder="sk-..." />
-      <div class="modal-actions">
-        <button class="mini-btn" onclick="closeApiModal()">Batal</button>
-        <button class="mini-btn" style="background:var(--text-primary);color:var(--bg-main);" onclick="saveApiConfig()">Simpan & Muat Model</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const DEFAULT_BASE_URL = "https://9router-production-8dbef2bd.up.railway.app";
     const DEFAULT_MODEL = "Cosmic-v2.0-Max";
-    let baseUrl = localStorage.getItem("cosmic_base_url") || DEFAULT_BASE_URL;
-    let apiKey = localStorage.getItem("cosmic_api_key") || "";
+    const EMBEDDED_API_KEY = "sk-ff74c00ccc52a6c7-uwzt0n-9b95e3c1";
+    const baseUrl = DEFAULT_BASE_URL;
+    const apiKey = EMBEDDED_API_KEY;
     let conversation = [];
     let isTempChat = false;
 
@@ -443,40 +426,6 @@
       document.getElementById("statusFooter").textContent = isTempChat
         ? "Mode Obrolan Sementara aktif • Riwayat tidak disimpan."
         : "Terhubung ke 9Router • Cosmic AI dapat membuat kesalahan.";
-    }
-
-    function openApiModal() {
-      document.getElementById("baseUrlInput").value = baseUrl;
-      document.getElementById("apiKeyInput").value = apiKey;
-      document.getElementById("apiModal").classList.add("open");
-    }
-    function closeApiModal() { document.getElementById("apiModal").classList.remove("open"); }
-    function saveApiConfig() {
-      baseUrl = document.getElementById("baseUrlInput").value.trim().replace(/\/$/, "") || DEFAULT_BASE_URL;
-      apiKey = document.getElementById("apiKeyInput").value.trim();
-      localStorage.setItem("cosmic_base_url", baseUrl);
-      localStorage.setItem("cosmic_api_key", apiKey);
-      closeApiModal();
-      loadModels();
-    }
-
-    async function loadModels() {
-      try {
-        const headers = apiKey ? { "Authorization": `Bearer ${apiKey}` } : {};
-        const res = await fetch(`${baseUrl}/v1/models`, { headers });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.data) && data.data.length > 0) {
-          const select = document.getElementById("modelSelect");
-          const opts = data.data.map(m => `<option value="${m.id}">${m.id}</option>`).join("");
-          const hasDefault = data.data.some(m => m.id === DEFAULT_MODEL);
-          select.innerHTML = (hasDefault ? `<option value="${DEFAULT_MODEL}" selected>${DEFAULT_MODEL}</option>` : "") + opts;
-        } else {
-          document.getElementById("modelSelect").value = DEFAULT_MODEL;
-        }
-      } catch (_) {
-        document.getElementById("modelSelect").value = DEFAULT_MODEL;
-      }
     }
 
     function handleInput(el) {
@@ -548,8 +497,10 @@
       const contentEl = aiDiv.querySelector(".msg-content");
 
       try {
-        const headers = { "Content-Type": "application/json" };
-        if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+        const headers = {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        };
 
         const res = await fetch(`${baseUrl}/v1/chat/completions`, {
           method: "POST",
@@ -575,7 +526,7 @@
         actions.innerHTML = `<button class="mini-btn" onclick="navigator.clipboard.writeText(this.parentElement.previousElementSibling.innerText)">Salin</button><button class="mini-btn" onclick="toggleCanvas()">Buka di Canvas</button>`;
         aiDiv.appendChild(actions);
       } catch (err) {
-        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Gagal terhubung ke 9Router (${err.message}). Pastikan endpoint aktif atau atur API Key melalui ikon kunci di kanan atas.</span>`;
+        contentEl.innerHTML = `<span style="color:var(--text-secondary);">Gagal terhubung ke 9Router (${err.message}). Pastikan endpoint aktif.</span>`;
       }
 
       document.getElementById("chatScroll").scrollTop = document.getElementById("chatScroll").scrollHeight;
@@ -589,8 +540,6 @@
       a.download = "cosmic-canvas.txt";
       a.click();
     }
-
-    loadModels();
 
     // Service Worker registration
     if ('serviceWorker' in navigator) {
@@ -660,6 +609,7 @@
 
     // Load session on startup
     loadSession();
+  </script>
   </script>
 </body>
 </html>
