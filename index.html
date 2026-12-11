@@ -365,6 +365,7 @@
 
   <!-- ===== AUTH SCREEN (Register / Login) ===== -->
   <div id="authScreen">
+    <div id="appErrorMsg" class="auth-msg show err" style="display:none;"></div>
     <div class="auth-card">
       <div class="auth-logo">
         <div class="logo-mark">CA</div>
@@ -397,6 +398,14 @@
         </div>
         <button type="submit" class="auth-btn" id="regBtn">Daftar</button>
         <div class="auth-msg" id="regMsg"></div>
+        <div class="auth-debug-log" id="regDebugLog">
+          <details>
+            <summary>Log Debug (Salin)</summary>
+            <pre id="regDebugLogContent" style="font-size:11px; white-space: pre-wrap;"></pre>
+            <button onclick="copyLog('regDebugLogContent')">Salin Log</button>
+            <button onclick="clearLog('regDebugLogContent')">Bersihkan</button>
+          </details>
+        </div>
         <div class="auth-alt">Sudah Punya Akun? <a onclick="showLogin()">Silahkan Masuk</a></div>
       </form>
 
@@ -412,6 +421,14 @@
         </div>
         <button type="submit" class="auth-btn" id="loginBtn">Masuk</button>
         <div class="auth-msg" id="loginMsg"></div>
+        <div class="auth-debug-log" id="loginDebugLog">
+          <details>
+            <summary>Log Debug (Salin)</summary>
+            <pre id="loginDebugLogContent" style="font-size:11px; white-space: pre-wrap;"></pre>
+            <button onclick="copyLog('loginDebugLogContent')">Salin Log</button>
+            <button onclick="clearLog('loginDebugLogContent')">Bersihkan</button>
+          </details>
+        </div>
         <div class="auth-alt">Belum Punya Akun? <a onclick="showRegister()">Silahkan Daftar</a></div>
       </form>
 
@@ -538,6 +555,15 @@
       document.getElementById("registerForm").classList.add("active");
       hideMsg("loginMsg");
     }
+    function dbg(form, msg) {
+      const id = form === "reg" ? "regDebugLogContent" : "loginDebugLogContent";
+      const el = document.getElementById(id);
+      if (!el) return;
+      const t = new Date().toLocaleTimeString("id-ID") + " - " + msg;
+      el.textContent += "[" + t + "] " + msg + "\n";
+    }
+    function copyLog(id) { navigator.clipboard.writeText(document.getElementById(id).textContent); }
+    function clearLog(id) { document.getElementById(id).textContent = ""; }
     function showMsg(id, text, isErr) {
       const el = document.getElementById(id);
       el.textContent = text;
@@ -591,13 +617,15 @@
           return;
         }
 
+        dbg("reg", "signUp request email=" + email);
         const { data, error } = await supabase.auth.signUp({
           email, password,
           options: {
             data: { first_name: firstName, last_name: lastName || null, birth_date: birthDate },
-            emailRedirectTo: window.location.origin + window.location.pathname
           }
         });
+
+        dbg("reg", "signUp response session=" + (!!data.session) + " error=" + (!!error));
 
         if (error) {
           showMsg("regMsg", translateAuthError(error.message), true);
@@ -608,9 +636,23 @@
           showMsg("regMsg", "Berhasil mendaftar. Memuat aplikasi...");
           await bootApp(data.session.user);
         } else {
-          showMsg("regMsg", "Akun dibuat! Cek email Anda untuk konfirmasi, lalu klik 'Silahkan Masuk'.");
-          document.getElementById("registerForm").classList.remove("active");
-          document.getElementById("loginForm").classList.add("active");
+          dbg("reg", "no session after signup, trying fallback signInWithPassword");
+          try {
+            const fb = await supabase.auth.signInWithPassword({ email, password });
+            dbg("reg", "fallback login session=" + (!!fb.data.session));
+            if (!fb.error && fb.data.session) {
+              showMsg("regMsg", "Berhasil mendaftar dan masuk. Memuat aplikasi...");
+              await bootApp(fb.data.session.user);
+            } else {
+              showMsg("regMsg", "Akun dibuat! Cek email Anda untuk konfirmasi, lalu klik 'Silahkan Masuk'.");
+              document.getElementById("registerForm").classList.remove("active");
+              document.getElementById("loginForm").classList.add("active");
+            }
+          } catch (fbe) {
+            showMsg("regMsg", "Akun dibuat. Login gagal: " + fbe.message);
+            document.getElementById("registerForm").classList.remove("active");
+            document.getElementById("loginForm").classList.add("active");
+          }
         }
       } catch (ex) {
         showMsg("regMsg", "Kesalahan jaringan: " + ex.message, true);
@@ -627,7 +669,9 @@
       try {
         const email = document.getElementById("loginEmail").value.trim().toLowerCase();
         const password = document.getElementById("loginPassword").value;
+        dbg("login", "signInWithPassword email=" + email);
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        dbg("login", "signIn response user=" + (!!data.user) + " error=" + (!!error));
         if (error) {
           showMsg("loginMsg", translateAuthError(error.message), true);
           return;
@@ -643,6 +687,7 @@
 
     async function bootApp(user) {
       currentUserId = user.id;
+      dbg("app", "bootApp user=" + user.id);
       try {
         // Load profile
         const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
@@ -670,6 +715,12 @@
       renderHistory();
       newChat();
       showApp();
+      dbg("app", "bootApp complete, app shown");
+    } catch (bootErr) {
+      dbg("app", "bootApp ERROR: " + bootErr.message);
+      showMsg("appErrorMsg", "Gagal memuat aplikasi: " + bootErr.message, true);
+      // Try to show app anyway so user isn't stuck on auth screen
+      try { showApp(); } catch (_) {}
     }
 
     function translateAuthError(msg) {
