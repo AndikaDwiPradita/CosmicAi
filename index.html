@@ -142,225 +142,10 @@
     .pw-meter { height: 3px; border-radius: 2px; background: var(--bg-hover); margin-top: 6px; overflow: hidden; }
     .pw-meter div { height: 100%; width: 0; background: var(--text-muted); transition: width .2s, background .2s; }
 
-    /* ===== APP LAYOUT ===== */
-    #appScreen { display: none; height: 100dvh; flex-direction: row; }
-    #appScreen.active { display: flex; }
-
-    .sidebar {
-      width: 260px;
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      transition: margin-left 0.2s ease;
-      flex-shrink: 0;
-    }
-    .sidebar.collapsed { margin-left: -260px; }
-    .sidebar-top {
-      height: 56px;
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .icon-btn {
-      width: 36px; height: 36px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-secondary);
-      display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer;
-    }
-    .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
-    .icon-btn.active { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-strong); }
-
-    .history-list { flex: 1; overflow-y: auto; padding: 8px; }
-    .history-label { font-size: 11px; color: var(--text-muted); padding: 8px 10px 4px; font-weight: 600; }
-    .history-item {
-      padding: 9px 10px; border-radius: 8px;
-      font-size: 13.5px; color: var(--text-secondary);
-      cursor: pointer; overflow: hidden;
-      display: flex; align-items: center; gap: 8px;
-      user-select: none; position: relative;
-    }
-    .history-item .h-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .history-item .h-more {
-      color: var(--text-muted); font-size: 15px; line-height: 1; padding: 2px;
-      border-radius: 4px; background: transparent; border: none; cursor: pointer;
-    }
-    .history-item:hover, .history-item.active { background: var(--bg-hover); color: var(--text-primary); }
-    .history-item.active { font-weight: 600; }
-    .history-item .h-edit-input {
-      flex: 1; background: var(--bg-main); border: 1px solid var(--border-strong);
-      color: var(--text-primary); border-radius: 6px; padding: 4px 6px; font-size: 13px; outline: none;
-    }
-
-    .sidebar-footer {
-      padding: 12px;
-      border-top: 1px solid var(--border);
-      display: flex; align-items: center; gap: 10px; font-size: 13px;
-    }
-    .avatar {
-      width: 30px; height: 30px; border-radius: 50%;
-      background: var(--text-primary); color: var(--bg-main);
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 12px;
-    }
-    .footer-name { font-weight: 600; line-height: 1.2; }
-    .footer-sub { font-size: 11px; color: var(--text-muted); }
-    .logout-btn {
-      margin-left: auto;
-      background: transparent; border: 1px solid var(--border);
-      color: var(--text-muted); font-size: 11px;
-      padding: 5px 9px; border-radius: 8px; cursor: pointer;
-    }
-    .logout-btn:hover { color: var(--error); border-color: var(--error); }
-
-    .backdrop {
-      position: fixed; inset: 0; z-index: 25;
-      background: rgba(0,0,0,.35);
-      opacity: 0; pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .backdrop.show { opacity: 1; pointer-events: auto; }
-
-    .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
-    .topbar {
-      height: 56px; padding: 0 16px;
-      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
-    }
-    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 4px; overflow: hidden; }
-    .model-select {
-      background: transparent; border: none;
-      color: var(--text-primary); font-size: 14px; font-weight: 600;
-      padding: 6px 8px; border-radius: 8px; cursor: pointer; outline: none;
-      max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .model-select:hover { background: var(--bg-hover); }
-    .model-select option { background: var(--bg-sidebar); color: var(--text-primary); }
-
-    .workspace { flex: 1; display: flex; overflow: hidden; }
-    .chat-column { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .chat-scroll { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; }
-
-    .empty-state { margin: auto; text-align: center; max-width: 680px; width: 100%; }
-    .empty-state h1 { font-size: 26px; font-weight: 600; margin-bottom: 20px; letter-spacing: -0.02em; }
-    .chips-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-    .chip {
-      background: transparent; border: 1px solid var(--border);
-      color: var(--text-secondary); padding: 8px 14px; border-radius: 999px;
-      font-size: 13px; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 7px; font-family: inherit;
-    }
-    .chip:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-strong); }
-
-    .messages { max-width: 760px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; padding-bottom: 16px; }
-    .msg-user {
-      align-self: flex-end;
-      background: var(--bg-surface);
-      padding: 12px 18px; border-radius: 22px;
-      max-width: 85%; font-size: 15px; line-height: 1.55; white-space: pre-wrap;
-    }
-    .msg-ai { align-self: flex-start; width: 100%; font-size: 15px; line-height: 1.65; }
-
-    .reasoning-box {
-      border: 1px solid var(--border); border-radius: 10px;
-      padding: 8px 12px; margin-bottom: 10px;
-      font-size: 12.5px; color: var(--text-secondary);
-      background: var(--bg-sidebar);
-    }
-    .reasoning-box summary { cursor: pointer; font-weight: 500; }
-    .reasoning-steps { margin-top: 6px; padding-left: 10px; font-family: monospace; font-size: 12px; border-left: 1px solid var(--border-strong); }
-
-    .msg-content img { max-width: 100%; border-radius: 12px; margin: 10px 0; border: 1px solid var(--border); }
-    .msg-content pre {
-      background: var(--code-bg); border: 1px solid var(--border);
-      border-radius: 10px; padding: 12px; overflow-x: auto; margin: 10px 0;
-      font-family: monospace; font-size: 13px;
-    }
-    .msg-content code {
-      background: var(--code-bg); border: 1px solid var(--border);
-      padding: 1px 6px; border-radius: 5px; font-family: monospace; font-size: 13px;
-    }
-    .msg-content strong { font-weight: 700; color: var(--text-primary); }
-    .msg-content em { font-style: italic; }
-    .msg-content a { color: var(--text-primary); text-decoration: underline; text-decoration-style: dotted; }
-
-    .msg-actions { display: flex; gap: 8px; margin-top: 8px; }
-    .msg-actions-user { justify-content: flex-end; }
-    .mini-btn {
-      background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
-      padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit;
-    }
-    .mini-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
-
-    .composer-wrap { padding: 8px 16px 16px; flex-shrink: 0; }
-    .composer-box {
-      max-width: 760px; margin: 0 auto;
-      background: var(--bg-surface); border: 1px solid var(--border);
-      border-radius: 26px; padding: 10px 14px;
-    }
-    .composer-box textarea {
-      width: 100%; background: transparent; border: none;
-      color: var(--text-primary); font-size: 15px; resize: none; outline: none;
-      max-height: 160px; font-family: inherit; line-height: 1.5;
-    }
-    .composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
-    .composer-tools { display: flex; gap: 6px; }
-    .pill-toggle {
-      background: transparent; border: 1px solid var(--border);
-      color: var(--text-secondary); padding: 5px 11px; border-radius: 999px;
-      font-size: 12px; cursor: pointer; font-family: inherit;
-    }
-    .pill-toggle.active { background: var(--text-primary); color: var(--bg-main); border-color: var(--text-primary); }
-    .send-btn {
-      width: 32px; height: 32px; border-radius: 50%; border: none;
-      background: var(--btn-send-disabled); color: var(--btn-send-fg);
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .send-btn.ready { background: var(--btn-send-bg); }
-    .disclaimer { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 8px; }
-
-    .canvas-drawer {
-      width: 45%; background: var(--bg-canvas);
-      border-left: 1px solid var(--border);
-      display: none; flex-direction: column;
-    }
-    .canvas-drawer.open { display: flex; }
-    .canvas-header {
-      height: 50px; padding: 0 14px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 13px; font-weight: 600;
-    }
-    .canvas-editor {
-      flex: 1; background: transparent; border: none; color: var(--text-primary);
-      padding: 16px; font-family: monospace; font-size: 13.5px; line-height: 1.6;
-      resize: none; outline: none;
-    }
-
-    .ctx-menu {
-      position: fixed; z-index: 60;
-      background: var(--bg-surface); border: 1px solid var(--border-strong);
-      border-radius: 10px; padding: 4px 0;
-      display: none; flex-direction: column; min-width: 140px;
-      box-shadow: 0 8px 24px rgba(0,0,0,.5);
-    }
-    .ctx-menu.open { display: flex; }
-    .ctx-menu button {
-      width: 100%; background: transparent; border: none; color: var(--text-primary);
-      padding: 8px 14px; font-size: 13px; text-align: left; cursor: pointer; font-family: inherit;
-    }
-    .ctx-menu button:hover { background: var(--bg-hover); }
-
-    @media (max-width: 768px) {
-      .sidebar { position: fixed; top: 0; bottom: 0; z-index: 30; left: 0; width: 260px; transform: translateX(0); transition: transform 0.2s ease; }
-      .sidebar.collapsed { transform: translateX(-260px); }
-      .canvas-drawer { position: fixed; inset: 0; width: 100%; z-index: 40; }
-      .model-select { max-width: 110px; }
-    }
   </style>
 </head>
+<body>
+
   <!-- ===== AUTH SCREEN (Register / Login) ===== -->
   <div id="authScreen">
     <div class="auth-card">
@@ -419,7 +204,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- ===== MAIN APP ===== -->
   <div id="appScreen">
@@ -488,23 +272,46 @@
         </aside>
       </div>
     </div>
-  </div>
 
   <div class="ctx-menu" id="ctxMenu"><button data-action="rename">Edit Nama</button><button data-action="delete">Hapus</button></div>
-
 
   <!-- Supabase JS SDK - LOCAL FIRST (wajib untuk APK), CDN sebagai fallback -->
   <script src="supabase.min.js" onerror="window.__supabaseLocalFailed=true"></script>
   <script>
     // Fallback ke CDN hanya jika file lokal gagal dimuat
     if (!window.supabase) {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');
+      document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>');
     }
   </script>
   <script>
     /* ============ GLOBAL ERROR CAPTURE ============ */
-    // Tangkap error JS secepat mungkin agar user melihat pesan jelas (bukan halaman diam)
-            /* ============ CONFIG ============ */
+    window.__cosmicErrors = [];
+    window.addEventListener("error", function (ev) {
+      var msg = (ev && ev.message) ? ev.message : "Error tidak diketahui";
+      var src = (ev && ev.filename) ? (" (" + ev.filename + ":" + ev.lineno + ")") : "";
+      window.__cosmicErrors.push(msg + src);
+      try {
+        var box = document.getElementById("regMsg");
+        if (box && box.offsetParent !== null) {
+          box.textContent = "Error aplikasi: " + msg;
+          box.className = "auth-msg show err";
+        }
+      } catch (_) {}
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      var r = ev && ev.reason;
+      var msg = (r && r.message) ? r.message : String(r || "Promise ditolak");
+      window.__cosmicErrors.push("Promise: " + msg);
+      try {
+        var box2 = document.getElementById("regMsg");
+        if (box2 && box2.offsetParent !== null) {
+          box2.textContent = "Error aplikasi: " + msg;
+          box2.className = "auth-msg show err";
+        }
+      } catch (_) {}
+    });
+
+    /* ============ CONFIG ============ */
     const NINEROUTER_BASE = "https://9router-production-8dbef2bd.up.railway.app";
     const NINEROUTER_KEY = "sk-ff74c00ccc52a6c7-uwzt0n-9b95e3c1";
     const SUPABASE_URL = "https://zbprqmrojqroisycmwkg.supabase.co";
@@ -528,14 +335,18 @@
       }
     }
     if (sdkError) {
-          }
+      window.__cosmicErrors.push(sdkError);
+      try {
+        var boot = document.getElementById("regMsg");
+        if (boot) { boot.textContent = sdkError; boot.className = "auth-msg show err"; }
+      } catch (_) {}
+    }
 
     let currentUserId = null;
     let currentProfile = null;
     let sessions = [];
     let activeSessionId = null, conversation = [], isTempChat = false, busy = false, ctxTargetId = null;
     let persistTimer = null;
-
 
     /* ============ AUTH FLOW ============ */
     function showAuthScreen() {
@@ -584,16 +395,6 @@
       const pct = Math.min(score / 5 * 100, 100);
       bar.style.width = pct + "%";
       bar.style.background = score >= 4 ? "var(--text-primary)" : score >= 2 ? "var(--text-muted)" : "var(--error)";
-    }
-
-    function translateAuthError(msg) {
-      const m = (msg || "").toLowerCase();
-      if (m.includes("already registered") || m.includes("already been registered")) return "Email sudah terdaftar. Silakan masuk.";
-      if (m.includes("invalid login") || m.includes("invalid credentials")) return "Email atau password salah.";
-      if (m.includes("email not confirmed")) return "Email belum diverifikasi. Cek kotak masuk Anda.";
-      if (m.includes("rate limit") || m.includes("too many requests")) return "Terlalu banyak percobaan. Tunggu sebentar.";
-      if (m.includes("weak password")) return "Password terlalu lemah.";
-      return msg || "Terjadi kesalahan.";
     }
 
     async function doRegister(e) {
@@ -690,362 +491,41 @@
       }
     }
 
-
-    async function logout() {
-      closeCtxMenu();
-      await supabase.auth.signOut();
-      currentUserId = null;
-      currentProfile = null;
-      sessions = [];
-      activeSessionId = null;
-      conversation = [];
-      showAuthScreen();
-      showRegister();
-    }
-
-    /* ============ SESSION PERSISTENCE (Supabase) ============ */
-    function queuePersist() {
-      if (!currentUserId) return;
-      clearTimeout(persistTimer);
-      persistTimer = setTimeout(persistNow, 1200);
-    }
-    async function persistNow() {
-      if (!currentUserId) return;
+    /* ============ BOOT APP ============ */
+    async function bootApp(user) {
+      currentUserId = user.id;
       try {
-        const payload = sessions.map(s => ({
-          id: s.id, user_id: currentUserId, title: s.title,
-          messages: JSON.stringify(s.messages), updated_at: new Date(s.updated).toISOString()
+        const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+        currentProfile = profile || { first_name: "User", last_name: null };
+        const { data: rows } = await supabase.from("chat_sessions")
+          .select("id, title, messages, updated_at")
+          .eq("user_id", user.id)
+          .order("updated_at", { ascending: false });
+        sessions = (rows || []).map(r => ({
+          id: r.id, title: r.title, updated: new Date(r.updated_at).getTime(),
+          messages: typeof r.messages === "string" ? JSON.parse(r.messages) : (r.messages || [])
         }));
-        if (payload.length) {
-          await supabase.from("chat_sessions").upsert(payload, { onConflict: "id, user_id" });
-        }
-        // Delete removed sessions
-        const dbRows = await supabase.from("chat_sessions").select("id").eq("user_id", currentUserId);
-        const keep = new Set(sessions.map(s => s.id));
-        for (const r of (dbRows.data || [])) {
-          if (!keep.has(r.id)) {
-            await supabase.from("chat_sessions").delete().eq("id", r.id).eq("user_id", currentUserId);
-          }
-        }
-      } catch (_) { /* offline: retry later */ }
-    }
-
-    /* ============ CHAT HISTORY ============ */
-    function renderHistory() {
-      const list = document.getElementById("historyList"); list.innerHTML = "";
-      if (!sessions.length) {
-        list.innerHTML = "<div class='history-label'>Riwayat</div><div class='history-item' style='opacity:.5'>Belum ada obrolan</div>";
-        return;
+      } catch (_) {
+        sessions = [];
+        currentProfile = { first_name: "User" };
       }
-      sessions.sort((a,b) => b.updated - a.updated).forEach(s => {
-        const item = document.createElement("div");
-        item.className = "history-item" + (s.id === activeSessionId ? " active" : "");
-        item.dataset.id = s.id;
-        item.innerHTML = `<span class="h-title">${escapeHtml(s.title)}</span><button class="h-more">⋯</button>`;
-        item.addEventListener("click", () => loadSession(s.id));
-        const more = item.querySelector(".h-more");
-        more.addEventListener("click", (e) => {
-          e.stopPropagation(); e.preventDefault();
-          ctxTargetId = s.id;
-          const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
-          const r = item.getBoundingClientRect();
-          menu.style.left = Math.min(r.right + 8, window.innerWidth - 150) + "px";
-          menu.style.top = (r.top + 6) + "px";
-        });
-        let lpTimer = null;
-        item.addEventListener("touchstart", () => {
-          lpTimer = setTimeout(() => {
-            ctxTargetId = s.id;
-            const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
-            const rect = item.getBoundingClientRect();
-            menu.style.left = Math.min(rect.right + 8, window.innerWidth - 150) + "px";
-            menu.style.top = (rect.top + 6) + "px";
-          }, 450);
-        }, { passive: true });
-        item.addEventListener("touchend", () => clearTimeout(lpTimer));
-        item.addEventListener("touchmove", () => clearTimeout(lpTimer));
-        list.appendChild(item);
-      });
-    }
-
-    function loadSession(id) {
-      const s = sessions.find(x => x.id === id); if(!s) return;
-      activeSessionId = id; conversation = JSON.parse(JSON.stringify(s.messages));
-      document.getElementById("emptyState").style.display = "none";
-      const mEl = document.getElementById("messages"); mEl.style.display = "flex"; mEl.innerHTML = "";
-      conversation.forEach((m, i) => mEl.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content)));
-      const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
+      const name = (currentProfile?.first_name || user.email || "User").trim();
+      document.getElementById("userName").textContent = name;
+      document.getElementById("userEmail").textContent = user.email;
+      document.getElementById("userAvatar").textContent = name.slice(0, 2).toUpperCase();
+      document.getElementById("greetingTitle").textContent = "Halo, " + name.split(" ")[0] + "!";
+      await loadModels();
       renderHistory();
+      newChat();
+      showApp();
     }
-
-    function newChat() {
-      activeSessionId = null; conversation = [];
-      const mEl = document.getElementById("messages"); mEl.innerHTML = ""; mEl.style.display = "none";
-      document.getElementById("emptyState").style.display = "block";
-    }
-
-    function deleteSession(id) {
-      sessions = sessions.filter(x => x.id !== id);
-      if (activeSessionId === id) newChat();
-      renderHistory();
-      closeCtxMenu();
-      queuePersist();
-    }
-
-    function startRename(itemEl, s) {
-      const titleSpan = itemEl.querySelector(".h-title");
-      const input = document.createElement("input");
-      input.className = "h-edit-input";
-      input.value = s.title;
-      titleSpan.style.display = "none";
-      const more = itemEl.querySelector(".h-more"); more.style.display = "none";
-      itemEl.insertAdjacentElement("afterbegin", input);
-      input.focus(); input.select();
-      let done = false;
-      const finish = () => {
-        if (done) return; done = true;
-        s.title = input.value.trim() || s.title;
-        s.updated = Date.now();
-        input.remove(); titleSpan.style.display = ""; more.style.display = "";
-        renderHistory(); queuePersist();
-      };
-      input.onkeydown = (e) => { if (e.key === "Enter") finish(); if (e.key === "Escape") { done = true; input.remove(); titleSpan.style.display = ""; more.style.display = ""; renderHistory(); } };
-      input.onblur = finish;
-    }
-
-    function closeCtxMenu() {
-      document.getElementById("ctxMenu").classList.remove("open");
-      ctxTargetId = null;
-    }
-
-    /* ============ MARKDOWN ============ */
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>\"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
-    }
-    function renderMarkdown(raw) {
-      let s = raw.replace(/```(\w*)\n?([\s\S]*?)```/g, (m, lang, code) => {
-        document.getElementById("canvasEditor").value = code.trim();
-        return `<pre><code>${escapeHtml(code.trim())}</code></pre>`;
-      });
-      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
-      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-      s = s.replace(/\n/g, "<br>");
-      return s;
-    }
-
-    /* ============ MESSAGES ============ */
-    function userMsgEl(content, i) {
-      const div = document.createElement("div"); div.className = "msg-user";
-      div.innerHTML = `<div>${escapeHtml(content).replace(/\n/g,"<br>")}</div><div class="msg-actions msg-actions-user"><button class="mini-btn" onclick="editMsg(${i})">Edit</button><button class="mini-btn" onclick="regen(${i})">Ulang</button></div>`;
-      return div;
-    }
-    function aiMsgEl(content) {
-      const div = document.createElement("div"); div.className = "msg-ai";
-      const c = document.createElement("div"); c.className = "msg-content";
-      if (content.startsWith("IMAGE_URL:")) c.innerHTML = `<img src="${escapeHtml(content.replace("IMAGE_URL:",""))}" alt="Generated Image">`;
-      else c.innerHTML = renderMarkdown(content);
-      div.appendChild(c);
-      const actions = document.createElement("div");
-      actions.className = "msg-actions";
-      actions.innerHTML = `<button class="mini-btn">Salin</button><button class="mini-btn">Buka di Canvas</button>`;
-      actions.querySelector("button:first-child").onclick = () => navigator.clipboard.writeText(content);
-      actions.querySelector("button:last-child").onclick = toggleCanvas;
-      div.appendChild(actions);
-      return div;
-    }
-    function rebuildMessages() {
-      const el = document.getElementById("messages"); el.innerHTML = "";
-      conversation.forEach((m, i) => el.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content)));
-      const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
-    }
-
-    function editMsg(i) {
-      conversation = conversation.slice(0, i + 1);
-      document.getElementById("promptInput").value = conversation[i].content;
-      rebuildMessages();
-      document.getElementById("emptyState").style.display = "none";
-      document.getElementById("messages").style.display = "flex";
-      handleInput(document.getElementById("promptInput"));
-      document.getElementById("promptInput").focus();
-    }
-    function regen(i) {
-      conversation = conversation.slice(0, i + 1);
-      rebuildMessages();
-      document.getElementById("emptyState").style.display = "none";
-      document.getElementById("messages").style.display = "flex";
-      callAssistant();
-    }
-
-    /* ============ API ============ */
-    async function fetchJSON(url, opts) {
-      const res = await fetch(url, opts);
-      if (!res.ok) {
-        let body = "";
-        try { body = await res.text(); } catch (_) {}
-        throw new Error("HTTP " + res.status + (body ? ": " + body.slice(0, 200) : ""));
-      }
-      const text = await res.text();
-      try { return JSON.parse(text); }
-      catch {
-        const lines = text.split("\n").filter(l => l.startsWith("data: "));
-        if (!lines.length) throw new Error("Respon tidak valid");
-        return JSON.parse(lines[lines.length - 1].slice(6).trim());
-      }
-    }
-
-    async function callAssistant() {
-      busy = true; document.getElementById("sendBtn").disabled = true;
-      const mEl = document.getElementById("messages");
-      const aiDiv = document.createElement("div"); aiDiv.className = "msg-ai";
-      const cEl = document.createElement("div"); cEl.className = "msg-content";
-      cEl.textContent = "Menjawab...";
-      aiDiv.appendChild(cEl); mEl.appendChild(aiDiv);
-      const steps = document.createElement("div"); steps.className = "reasoning-box";
-      steps.innerHTML = "<summary>Proses…</summary><div class='reasoning-steps'></div>";
-      aiDiv.insertBefore(steps, cEl);
-      const stepEl = steps.querySelector(".reasoning-steps");
-      const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
-
-      try {
-        const prompt = conversation[conversation.length - 1].content.toLowerCase();
-        let finalContent = "";
-
-        if (prompt.includes("gambar") || prompt.includes("lukis") || prompt.includes("draw")) {
-          stepEl.innerHTML = "→ Deteksi gambar<br>→ Generate...<br>";
-          const imgRes = await fetchJSON(NINEROUTER_BASE + "/v1/images/generations", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-            body: JSON.stringify({ model: "gemini/gemini-3.1-flash-image-preview", prompt, size: "1024x1024" })
-          });
-          if (imgRes.data?.[0]?.url) { finalContent = `IMAGE_URL:${imgRes.data[0].url}`; stepEl.innerHTML += "→ Selesai.<br>"; }
-          else throw new Error(imgRes.error?.message?.includes("429") ? "Kuota gambar penuh (429), coba nanti." : "Gagal membuat gambar.");
-        }
-        else if (document.getElementById("searchToggle").classList.contains("active")) {
-          stepEl.innerHTML = "→ Mencari web...<br>";
-          const sRes = await fetchJSON(NINEROUTER_BASE + "/v1/search", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-            body: JSON.stringify({ model: "tavily", query: prompt, max_results: 3 })
-          });
-          const context = (sRes.results || []).map(r => `Sumber: ${r.url}\n${r.snippet || ""}`).join("\n\n");
-          stepEl.innerHTML = `→ ${sRes.results?.length || 0} hasil<br>→ Menjawab...<br>`;
-          const chatMsgs = [{ role: "system", content: "Gunakan konteks web berikut jika relevan:\n" + context }, ...conversation];
-          const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: chatMsgs, stream: false, reasoning_effort: "minimal" })
-          });
-          finalContent = cRes.choices[0].message.content;
-        }
-        else if (prompt.includes("http")) {
-          const url = prompt.match(/https?:\/\/[^\s]+/)?.[0];
-          stepEl.innerHTML = `→ Membaca ${url}<br>`;
-          const fRes = await fetchJSON(NINEROUTER_BASE + "/v1/web/fetch", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-            body: JSON.stringify({ model: "jina-reader", url })
-          });
-          stepEl.innerHTML += "→ Menganalisis...<br>";
-          const chatMsgs = [{ role: "system", content: "Konteks dari URL " + url + ":\n" + (fRes.content?.text || "") }, ...conversation];
-          const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: chatMsgs, stream: false, reasoning_effort: "minimal" })
-          });
-          finalContent = cRes.choices[0].message.content;
-        }
-        else {
-          stepEl.innerHTML = "→ Berpikir...<br>";
-          const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: conversation, stream: false, reasoning_effort: "minimal" })
-          });
-          finalContent = cRes.choices[0].message.content;
-        }
-
-        conversation.push({ role: "assistant", content: finalContent });
-        if (finalContent.startsWith("IMAGE_URL:")) cEl.innerHTML = `<img src="${escapeHtml(finalContent.replace("IMAGE_URL:",""))}" alt="Generated Image">`;
-        else cEl.innerHTML = renderMarkdown(finalContent);
-        if (!isTempChat) touchSession();
-
-      } catch (e) {
-        cEl.innerHTML = `<span style="color:var(--error)">Error: ${escapeHtml(e.message)}</span>`;
-      } finally {
-        busy = false; document.getElementById("sendBtn").disabled = false;
-        const sc = document.getElementById("chatScroll"); sc.scrollTop = sc.scrollHeight;
-      }
-    }
-
-    async function sendMessage() {
-      const input = document.getElementById("promptInput"); const text = input.value.trim(); if(!text || busy) return;
-      document.getElementById("emptyState").style.display = "none";
-      const mEl = document.getElementById("messages"); mEl.style.display = "flex";
-      input.value = ""; handleInput(input);
-      conversation.push({ role: "user", content: text });
-      mEl.appendChild(userMsgEl(text, conversation.length - 1));
-      touchSession();
-      await callAssistant();
-    }
-
-    function touchSession() {
-      if (isTempChat || !currentUserId) return;
-      if (!activeSessionId) {
-        const firstUser = conversation.find(m => m.role === "user");
-        activeSessionId = "s" + Date.now().toString(36);
-        sessions.unshift({ id: activeSessionId, title: (firstUser?.content || "Obrolan Baru").slice(0, 40), messages: JSON.parse(JSON.stringify(conversation)), updated: Date.now() });
-      } else {
-        const s = sessions.find(x => x.id === activeSessionId);
-        s.messages = JSON.parse(JSON.stringify(conversation)); s.updated = Date.now();
-      }
-      renderHistory(); queuePersist();
-    }
-
-    async function loadModels() {
-      const select = document.getElementById("modelSelect");
-      try {
-        const res = await fetch(NINEROUTER_BASE + "/v1/models", { headers: { "Authorization": `Bearer ${NINEROUTER_KEY}` } });
-        const data = await res.json();
-        const combos = (data.data || []).filter(m => m.owned_by === "combo");
-        const list = combos.length ? combos : (data.data || []);
-        select.innerHTML = list.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join("");
-        select.value = "Cosmic-v2.0-Max";
-      } catch(e) {}
-    }
-
-    /* ============ UI HELPERS ============ */
-    function toggleSidebar() {
-      document.getElementById("sidebar").classList.toggle("collapsed");
-      syncBackdrop();
-    }
-    function syncBackdrop() {
-      const sb = document.getElementById("sidebar");
-      const bd = document.getElementById("backdrop");
-      const open = !sb.classList.contains("collapsed");
-      bd.classList.toggle("show", open && window.innerWidth <= 768);
-      document.getElementById("openSidebarBtn").style.display = open ? "none" : "inline-flex";
-    }
-    function toggleTheme() { document.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); }
-    function toggleCanvas() { document.getElementById("canvasDrawer").classList.toggle("open"); }
-    function toggleTempChat() { isTempChat = !isTempChat; document.getElementById("tempChatBtn").classList.toggle("active"); }
-    function handleInput(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; document.getElementById("sendBtn").classList.toggle("ready", el.value.trim().length > 0); }
-    function handleKey(e) { if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
-    function useChip(t) { document.getElementById("promptInput").value = t; handleInput(document.getElementById("promptInput")); sendMessage(); }
-    function copyCanvas() { navigator.clipboard.writeText(document.getElementById("canvasEditor").value); }
-
-    document.addEventListener("click", (e) => { if (!e.target.closest("#ctxMenu")) closeCtxMenu(); });
-    document.getElementById("ctxMenu").onclick = (e) => {
-      const act = e.target.dataset.action;
-      if (!act || !ctxTargetId) return;
-      const targetId = ctxTargetId;
-      const s = sessions.find(x => x.id === targetId);
-      if (act === "delete") { deleteSession(targetId); }
-      else if (act === "rename" && s) {
-        closeCtxMenu();
-        const itemEl = document.querySelector(`.history-item[data-id="${targetId}"]`);
-        if (itemEl) startRename(itemEl, s);
-      }
-    };
 
     /* ============ INIT ============ */
     (async function init() {
-      // Birth date input: limit to past dates
-      const bd = document.getElementById("regBirthDate");
-      bd.max = new Date().toISOString().split("T")[0];
+      // Date pickers: restrict to valid range
+      const bdi = document.getElementById("regBirthDate");
+      bdi.min = "1920-01-01";
+      bdi.max = new Date().toISOString().split("T")[0];
 
       const { data: { session } } = await supabase.auth.getSession();
       if (session && session.user) {
@@ -1061,14 +541,8 @@
         }
       });
 
-      // Date pickers: restrict to valid range
-      const bdi = document.getElementById("regBirthDate");
-      bdi.min = "1920-01-01";
-      bdi.max = new Date().toISOString().split("T")[0];
-
       window.addEventListener("resize", syncBackdrop);
     })();
   </script>
-
 </body>
-</html>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+</html>
