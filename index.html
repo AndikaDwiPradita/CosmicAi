@@ -586,6 +586,16 @@
       bar.style.background = score >= 4 ? "var(--text-primary)" : score >= 2 ? "var(--text-muted)" : "var(--error)";
     }
 
+    function translateAuthError(msg) {
+      const m = (msg || "").toLowerCase();
+      if (m.includes("already registered") || m.includes("already been registered")) return "Email sudah terdaftar. Silakan masuk.";
+      if (m.includes("invalid login") || m.includes("invalid credentials")) return "Email atau password salah.";
+      if (m.includes("email not confirmed")) return "Email belum diverifikasi. Cek kotak masuk Anda.";
+      if (m.includes("rate limit") || m.includes("too many requests")) return "Terlalu banyak percobaan. Tunggu sebentar.";
+      if (m.includes("weak password")) return "Password terlalu lemah.";
+      return msg || "Terjadi kesalahan.";
+    }
+
     async function doRegister(e) {
       e.preventDefault();
       if (!supabase) {
