@@ -3,3 +3,6 @@ dist
 android
 *.apk
 *.capacitor.*
+# Token for auto-pull APK script (do not commit)
+scripts/.gh_token
+scripts/.last_pull_run
