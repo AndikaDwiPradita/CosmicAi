@@ -1,1125 +1,1064 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cosmic AI</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="theme-color" content="#1a1a2e">
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --bg-main: #121212;
-    --bg-surface: #1a1a2e;
-    --bg-sidebar: #16161a;
-    --bg-canvas: #1e1e2e;
-    --bg-hover: #2a2a3e;
-    --bg-input: #1a1a2e;
-    --border: #2a2a3e;
-    --border-strong: #3a3a4e;
-    --text-primary: #e8e8e8;
-    --text-secondary: #a0a0a0;
-    --text-muted: #707070;
-    --accent: #ffffff;
-    --accent-soft: rgba(255,255,255,.08);
-    --error: #ff5c5c;
-    --green: #4ade80;
-    --btn-send-bg: #ffffff;
-    --btn-send-fg: #121212;
-    --btn-send-disabled: #3a3a4e;
-  }
-  [data-theme="light"] {
-    --bg-main: #f5f5f5;
-    --bg-surface: #ffffff;
-    --bg-sidebar: #fafafa;
-    --bg-canvas: #f0f0f0;
-    --bg-hover: #e0e0e0;
-    --bg-input: #ffffff;
-    --border: #d0d0d0;
-    --border-strong: #c0c0c0;
-    --text-primary: #1a1a1a;
-    --text-secondary: #505050;
-    --text-muted: #808080;
-    --accent: #1a1a1a;
-    --accent-soft: rgba(26,26,26,.08);
-    --error: #e03e3e;
-    --green: #22c55e;
-    --btn-send-bg: #1a1a1a;
-    --btn-send-fg: #ffffff;
-    --btn-send-disabled: #d0d0d0;
-  }
-  html, body { height: 100%; background: var(--bg-main); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif; font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
-  button { font-family: inherit; cursor: pointer; }
-  input, textarea, select { font-family: inherit; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic AI</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#212121" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <style>
+    :root {
+      --bg-main: #212121;
+      --bg-sidebar: #171717;
+      --bg-surface: #2F2F2F;
+      --bg-hover: #2A2A2A;
+      --bg-canvas: #181818;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.25);
+      --text-primary: #ECECEC;
+      --text-secondary: #B4B4B4;
+      --text-muted: #7D7D7D;
+      --btn-send-bg: #FFFFFF;
+      --btn-send-fg: #0D0D0D;
+      --btn-send-disabled: #424242;
+      --code-bg: #0D0D0D;
+      --accent: #ECECEC;
+      --error: #FF6B6B;
+    }
+    html[data-theme="light"] {
+      --bg-main: #FFFFFF;
+      --bg-sidebar: #F9F9F9;
+      --bg-surface: #F4F4F4;
+      --bg-hover: #ECECEC;
+      --bg-canvas: #FAFAFA;
+      --border: rgba(0, 0, 0, 0.1);
+      --border-strong: rgba(0, 0, 0, 0.25);
+      --text-primary: #0D0D0D;
+      --text-secondary: #5D5D5D;
+      --text-muted: #8E8E8E;
+      --btn-send-bg: #0D0D0D;
+      --btn-send-fg: #FFFFFF;
+      --btn-send-disabled: #D9D9D9;
+      --code-bg: #F3F3F3;
+      --accent: #0D0D0D;
+      --error: #C0392B;
+    }
 
-  .page { display: none; height: 100dvh; width: 100vw; }
-  .page.active { display: flex; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      height: 100dvh;
+      overflow: hidden;
+    }
 
-  /* ============ AUTH PAGE ============ */
-  #authPage {
-    align-items: center; justify-content: center; padding: 20px;
-    position: relative; overflow: hidden;
-  }
-  .auth-card {
-    width: 100%; max-width: 400px; position: relative; z-index: 10;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 22px;
-    padding: 34px 28px;
-    box-shadow: 0 24px 60px rgba(0,0,0,.45);
-  }
-  .auth-logo { text-align: center; margin-bottom: 22px; }
-  .logo-mark {
-    width: 54px; height: 54px; margin: 0 auto 14px;
-    border-radius: 18px;
-    background: var(--accent); color: var(--bg-main);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 20px;
-  }
-  .auth-logo h1 { font-size: 21px; font-weight: 700; }
-  .auth-logo p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    /* ===== AUTH SCREEN ===== */
+    #authScreen {
+      position: fixed; inset: 0; z-index: 100;
+      background: var(--bg-main);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%; max-width: 380px;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+    }
+    .auth-logo {
+      text-align: center; margin-bottom: 24px;
+    }
+    .auth-logo .logo-mark {
+      width: 52px; height: 52px; margin: 0 auto 12px;
+      border-radius: 16px; background: var(--text-primary); color: var(--bg-main);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 20px;
+    }
+    .auth-logo h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    .auth-logo p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .auth-form { display: none; flex-direction: column; gap: 14px; }
+    .auth-form.active { display: flex; }
+    .field label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--text-secondary); margin-bottom: 6px;
+    }
+    .field label .opt { color: var(--text-muted); font-weight: 400; }
+    .field input {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+    .field input:focus { border-color: var(--border-strong); }
+    .field input::placeholder { color: var(--text-muted); }
+    .field input[type="password"]::-ms-reveal { display: none; }
+    .auth-row { display: flex; gap: 10px; }
+    .auth-row .field { flex: 1; }
+    .auth-btn {
+      width: 100%;
+      background: var(--btn-send-bg);
+      color: var(--btn-send-fg);
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s;
+    }
+    .auth-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .auth-btn:active { opacity: 0.8; }
+    .auth-alt {
+      text-align: center; font-size: 13px; color: var(--text-muted);
+    }
+    .auth-alt a {
+      color: var(--text-primary); font-weight: 700; cursor: pointer;
+      text-decoration: underline;
+    }
+    .auth-msg {
+      font-size: 12.5px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: none;
+    }
+    .auth-msg.show { display: block; }
+    .auth-msg.err { border-color: var(--error); color: var(--error); }
+    .auth-note {
+      font-size: 10.5px; color: var(--text-muted);
+      text-align: center; margin-top: 14px; line-height: 1.5;
+    }
+    .pw-meter { height: 3px; border-radius: 2px; background: var(--bg-hover); margin-top: 6px; overflow: hidden; }
+    .pw-meter div { height: 100%; width: 0; background: var(--text-muted); transition: width .2s, background .2s; }
 
-  .tabs {
-    display: grid; grid-template-columns: 1fr 1fr;
-    background: var(--bg-input); border: 1px solid var(--border);
-    border-radius: 12px; padding: 4px; margin-bottom: 20px;
-  }
-  .tab {
-    padding: 9px; border: none; background: transparent;
-    color: var(--text-muted); font-size: 14px; font-weight: 600;
-    border-radius: 9px; transition: all .15s; text-align: center;
-  }
-  .tab.active { background: var(--accent); color: var(--bg-main); box-shadow: 0 4px 14px rgba(255,255,255,.15); }
+    /* ===== APP LAYOUT ===== */
+    #appScreen { display: none; height: 100dvh; flex-direction: row; }
+    #appScreen.active { display: flex; }
 
-  .form-panel { display: none; flex-direction: column; gap: 14px; }
-  .form-panel.active { display: flex; }
+    .sidebar {
+      width: 260px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.2s ease;
+      flex-shrink: 0;
+    }
+    .sidebar.collapsed { margin-left: -260px; }
+    .sidebar-top {
+      height: 56px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .icon-btn.active { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-strong); }
 
-  .field label {
-    display: block; font-size: 11px; font-weight: 600;
-    letter-spacing: .06em; text-transform: uppercase;
-    color: var(--text-muted); margin-bottom: 6px;
-  }
-  .field input {
-    width: 100%; background: var(--bg-input);
-    border: 1px solid var(--border); border-radius: 11px;
-    padding: 12px 14px; color: var(--text-primary); font-size: 14px;
-    outline: none; transition: border-color .15s;
-  }
-  .field input:focus { border-color: var(--accent); }
-  .field input::placeholder { color: var(--text-muted); }
+    .history-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .history-label { font-size: 11px; color: var(--text-muted); padding: 8px 10px 4px; font-weight: 600; }
+    .history-item {
+      padding: 9px 10px; border-radius: 8px;
+      font-size: 13.5px; color: var(--text-secondary);
+      cursor: pointer; overflow: hidden;
+      display: flex; align-items: center; gap: 8px;
+      user-select: none; position: relative;
+    }
+    .history-item .h-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-item .h-more {
+      color: var(--text-muted); font-size: 15px; line-height: 1; padding: 2px;
+      border-radius: 4px; background: transparent; border: none; cursor: pointer;
+    }
+    .history-item:hover, .history-item.active { background: var(--bg-hover); color: var(--text-primary); }
+    .history-item.active { font-weight: 600; }
+    .history-item .h-edit-input {
+      flex: 1; background: var(--bg-main); border: 1px solid var(--border-strong);
+      color: var(--text-primary); border-radius: 6px; padding: 4px 6px; font-size: 13px; outline: none;
+    }
 
-  .pw-wrap { position: relative; }
-  .pw-toggle {
-    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; color: var(--text-muted); font-size: 15px;
-    padding: 4px; line-height: 1;
-  }
-  .pw-toggle:hover { color: var(--text-primary); }
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px; font-size: 13px;
+    }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--text-primary); color: var(--bg-main);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 12px;
+    }
+    .footer-name { font-weight: 600; line-height: 1.2; }
+    .footer-sub { font-size: 11px; color: var(--text-muted); }
+    .logout-btn {
+      margin-left: auto;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-muted); font-size: 11px;
+      padding: 5px 9px; border-radius: 8px; cursor: pointer;
+    }
+    .logout-btn:hover { color: var(--error); border-color: var(--error); }
 
-  .pw-meter { display: flex; gap: 4px; margin-top: 7px; }
-  .pw-meter div { flex: 1; height: 3px; border-radius: 2px; background: var(--bg-hover); }
-  .pw-meter div.on { background: var(--text-muted); }
-  .pw-meter div.on.good { background: var(--accent); }
-  .pw-meter div.on.best { background: var(--green); }
+    .backdrop {
+      position: fixed; inset: 0; z-index: 25;
+      background: rgba(0,0,0,.35);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .backdrop.show { opacity: 1; pointer-events: auto; }
 
-  .btn-main {
-    width: 100%; border: none; border-radius: 12px;
-    background: var(--accent); color: var(--bg-main);
-    padding: 13px; font-size: 15px; font-weight: 700;
-    transition: filter .15s, transform .1s;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    margin-top: 4px;
-  }
-  .btn-main:hover { filter: brightness(1.12); }
-  .btn-main:active { transform: scale(.99); }
-  .btn-main:disabled { opacity: .55; cursor: not-allowed; }
-  .spinner {
-    width: 16px; height: 16px; border-radius: 50%;
-    border: 2px solid rgba(0,0,0,.35); border-top-color: var(--bg-main);
-    animation: spin .7s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
+    .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+    .topbar {
+      height: 56px; padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 4px; overflow: hidden; }
+    .model-select {
+      background: transparent; border: none;
+      color: var(--text-primary); font-size: 14px; font-weight: 600;
+      padding: 6px 8px; border-radius: 8px; cursor: pointer; outline: none;
+      max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .model-select:hover { background: var(--bg-hover); }
+    .model-select option { background: var(--bg-sidebar); color: var(--text-primary); }
 
-  .auth-alert {
-    display: none; font-size: 12.5px; line-height: 1.5;
-    padding: 11px 13px; border-radius: 10px; margin-bottom: 14px;
-    background: var(--bg-input); border: 1px solid var(--border); color: var(--text-secondary);
-  }
-  .auth-alert.show { display: block; }
-  .auth-alert.err { border-color: rgba(255,92,92,.4); color: var(--error); background: rgba(255,92,92,.08); }
-  .auth-alert.ok { border-color: rgba(74,222,128,.4); color: var(--green); background: rgba(74,222,128,.08); }
+    .workspace { flex: 1; display: flex; overflow: hidden; }
+    .chat-column { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .chat-scroll { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; }
 
-  .auth-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 16px; line-height: 1.5; }
+    .empty-state { margin: auto; text-align: center; max-width: 680px; width: 100%; }
+    .empty-state h1 { font-size: 26px; font-weight: 600; margin-bottom: 20px; letter-spacing: -0.02em; }
+    .chips-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .chip {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-secondary); padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px; font-family: inherit;
+    }
+    .chip:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-strong); }
 
-  /* ============ CHAT APP ============ */
-  #appPage { flex-direction: row; }
+    .messages { max-width: 760px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; padding-bottom: 16px; }
+    .msg-user {
+      align-self: flex-end;
+      background: var(--bg-surface);
+      padding: 12px 18px; border-radius: 22px;
+      max-width: 85%; font-size: 15px; line-height: 1.55; white-space: pre-wrap;
+    }
+    .msg-ai { align-self: flex-start; width: 100%; font-size: 15px; line-height: 1.65; }
 
-  .sidebar {
-    width: 270px; flex-shrink: 0;
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--border);
-    display: flex; flex-direction: column;
-    transition: transform .2s ease;
-  }
-  .sidebar.collapsed { transform: translateX(-270px); }
-  .sidebar-top {
-    height: 58px; padding: 0 14px;
-    display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 1px solid var(--border);
-  }
-  .brand { font-size: 15px; font-weight: 800; }
-  .brand span { color: var(--accent); }
-  .new-chat-btn {
-    display: flex; align-items: center; gap: 7px;
-    background: var(--bg-surface); border: 1px solid var(--border);
-    color: var(--text-primary); font-size: 12.5px; font-weight: 600;
-    padding: 8px 12px; border-radius: 10px; transition: all .15s;
-  }
-  .new-chat-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .reasoning-box {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; margin-bottom: 10px;
+      font-size: 12.5px; color: var(--text-secondary);
+      background: var(--bg-sidebar);
+    }
+    .reasoning-box summary { cursor: pointer; font-weight: 500; }
+    .reasoning-steps { margin-top: 6px; padding-left: 10px; font-family: monospace; font-size: 12px; border-left: 1px solid var(--border-strong); }
 
-  .history { flex: 1; overflow-y: auto; padding: 10px; }
-  .history-label { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-muted); text-transform: uppercase; padding: 8px 8px 6px; }
-  .history-item {
-    padding: 10px 11px; border-radius: 10px;
-    font-size: 13px; color: var(--text-secondary);
-    cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    transition: all .12s; user-select: none;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .history-item:hover { background: var(--bg-surface); color: var(--text-primary); }
-  .history-item.active { background: var(--accent-soft); color: var(--text-primary); font-weight: 600; }
-  .history-empty { font-size: 12.5px; color: var(--text-muted); padding: 8px 10px; opacity: .7; }
-  .h-more { background: none; border: none; color: var(--text-muted); font-size: 16px; padding: 2px; line-height: 1; opacity: 0; transition: opacity .15s; }
-  .history-item:hover .h-more { opacity: 1; }
-  .h-edit-input { font: inherit; background: var(--bg-input); border: 1px solid var(--accent); color: var(--text-primary); padding: 2px 6px; border-radius: 4px; outline: none; width: 100%; }
+    .msg-content img { max-width: 100%; border-radius: 12px; margin: 10px 0; border: 1px solid var(--border); }
+    .msg-content pre {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; overflow-x: auto; margin: 10px 0;
+      font-family: monospace; font-size: 13px;
+    }
+    .msg-content code {
+      background: var(--code-bg); border: 1px solid var(--border);
+      padding: 1px 6px; border-radius: 5px; font-family: monospace; font-size: 13px;
+    }
+    .msg-content strong { font-weight: 700; color: var(--text-primary); }
+    .msg-content em { font-style: italic; }
+    .msg-content a { color: var(--text-primary); text-decoration: underline; text-decoration-style: dotted; }
 
-  .sidebar-footer {
-    padding: 12px; border-top: 1px solid var(--border);
-    display: flex; align-items: center; gap: 10px;
-  }
-  .avatar {
-    width: 34px; height: 34px; border-radius: 50%;
-    background: var(--accent); color: var(--bg-main);
-    font-size: 13px; font-weight: 700;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .user-meta { min-width: 0; flex: 1; }
-  .user-meta .n { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .user-meta .e { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .logout-btn {
-    background: transparent; border: 1px solid var(--border);
-    color: var(--text-muted); font-size: 11px; font-weight: 600;
-    padding: 6px 10px; border-radius: 9px; transition: all .15s; flex-shrink: 0;
-  }
-  .logout-btn:hover { color: var(--error); border-color: rgba(255,92,92,.5); }
+    .msg-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .msg-actions-user { justify-content: flex-end; }
+    .mini-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
+      padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit;
+    }
+    .mini-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
 
-  .backdrop {
-    position: fixed; inset: 0; z-index: 30;
-    background: rgba(0,0,0,.45);
-    opacity: 0; pointer-events: none; transition: opacity .2s;
-  }
-  .backdrop.show { opacity: 1; pointer-events: auto; }
+    .composer-wrap { padding: 8px 16px 16px; flex-shrink: 0; }
+    .composer-box {
+      max-width: 760px; margin: 0 auto;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 26px; padding: 10px 14px;
+    }
+    .composer-box textarea {
+      width: 100%; background: transparent; border: none;
+      color: var(--text-primary); font-size: 15px; resize: none; outline: none;
+      max-height: 160px; font-family: inherit; line-height: 1.5;
+    }
+    .composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+    .composer-tools { display: flex; gap: 6px; }
+    .pill-toggle {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-secondary); padding: 5px 11px; border-radius: 999px;
+      font-size: 12px; cursor: pointer; font-family: inherit;
+    }
+    .pill-toggle.active { background: var(--text-primary); color: var(--bg-main); border-color: var(--text-primary); }
+    .send-btn {
+      width: 32px; height: 32px; border-radius: 50%; border: none;
+      background: var(--btn-send-disabled); color: var(--btn-send-fg);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .send-btn.ready { background: var(--btn-send-bg); }
+    .disclaimer { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 8px; }
 
-  .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+    .canvas-drawer {
+      width: 45%; background: var(--bg-canvas);
+      border-left: 1px solid var(--border);
+      display: none; flex-direction: column;
+    }
+    .canvas-drawer.open { display: flex; }
+    .canvas-header {
+      height: 50px; padding: 0 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 600;
+    }
+    .canvas-editor {
+      flex: 1; background: transparent; border: none; color: var(--text-primary);
+      padding: 16px; font-family: monospace; font-size: 13.5px; line-height: 1.6;
+      resize: none; outline: none;
+    }
 
-  .topbar {
-    height: 58px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 18px; border-bottom: 1px solid var(--border);
-  }
-  .topbar-left { display: flex; align-items: center; gap: 12px; }
-  .icon-btn {
-    width: 36px; height: 36px; border-radius: 10px;
-    background: none; border: 1px solid var(--border);
-    color: var(--text-primary); display: flex; align-items: center; justify-content: center;
-    transition: all .15s;
-  }
-  .icon-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
-  .model-select {
-    background: var(--bg-input); border: 1px solid var(--border);
-    color: var(--text-primary); font-size: 13px; font-weight: 600;
-    padding: 6px 10px; border-radius: 8px; outline: none; cursor: pointer;
-    max-width: 180px;
-  }
-  .model-select:focus { border-color: var(--accent); }
+    .ctx-menu {
+      position: fixed; z-index: 60;
+      background: var(--bg-surface); border: 1px solid var(--border-strong);
+      border-radius: 10px; padding: 4px 0;
+      display: none; flex-direction: column; min-width: 140px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.5);
+    }
+    .ctx-menu.open { display: flex; }
+    .ctx-menu button {
+      width: 100%; background: transparent; border: none; color: var(--text-primary);
+      padding: 8px 14px; font-size: 13px; text-align: left; cursor: pointer; font-family: inherit;
+    }
+    .ctx-menu button:hover { background: var(--bg-hover); }
 
-  .chat-scroll { flex: 1; overflow-y: auto; }
-  .chat-inner { max-width: 760px; margin: 0 auto; padding: 28px 16px 20px; display: flex; flex-direction: column; gap: 18px; }
-
-  .welcome { text-align: center; padding: 48px 16px 8px; }
-  .welcome .logo-mark { width: 64px; height: 64px; border-radius: 20px; font-size: 24px; margin: 0 auto 18px; }
-  .welcome h2 { font-size: 26px; font-weight: 700; }
-  .welcome p { font-size: 14px; color: var(--text-muted); margin-top: 8px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 22px; }
-  .chip {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    color: var(--text-secondary); font-size: 13px;
-    padding: 9px 15px; border-radius: 999px; transition: all .15s;
-  }
-  .chip:hover { color: var(--text-primary); border-color: var(--accent); background: var(--accent-soft); }
-
-  .msg { display: flex; gap: 10px; align-items: flex-start; animation: fadeUp .25s ease; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .msg-user { flex-direction: row-reverse; }
-  .msg .m-avatar {
-    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 800;
-  }
-  .msg-user .m-avatar { background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border); }
-  .msg-ai .m-avatar { background: var(--accent); color: var(--bg-main); }
-  .msg .m-body { min-width: 0; max-width: 100%; }
-  .msg .m-text {
-    font-size: 14.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word;
-    padding: 12px 16px; border-radius: 16px; display: inline-block; max-width: 85%;
-  }
-  .msg-user .m-text { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px 16px 16px 16px; }
-  .msg-ai .m-text { background: var(--bg-input); border: 1px solid var(--border); border-radius: 16px 4px 16px 16px; }
-  .msg-ai .m-text img { max-width: 100%; border-radius: 8px; margin-top: 8px; display: block; }
-
-  .msg-actions {
-    display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
-  }
-  .mini-btn {
-    background: var(--bg-hover); border: 1px solid var(--border);
-    color: var(--text-secondary); font-size: 11px; font-weight: 600;
-    padding: 4px 10px; border-radius: 6px; transition: all .15s;
-  }
-  .mini-btn:hover { background: var(--accent-soft); color: var(--text-primary); border-color: var(--accent); }
-
-  .typing { display: inline-flex; gap: 5px; padding: 12px 14px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 14px; }
-  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); animation: bounce .9s infinite; }
-  .typing i:nth-child(2) { animation-delay: .15s; }
-  .typing i:nth-child(3) { animation-delay: .3s; }
-  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
-
-  .reasoning-box {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 10px; margin-bottom: 8px; overflow: hidden;
-  }
-  .reasoning-box summary { padding: 8px 12px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-  .reasoning-steps { padding: 0 12px 10px; font-size: 12.5px; line-height: 1.6; color: var(--text-primary); white-space: pre-wrap; }
-
-  .composer {
-    flex-shrink: 0; padding: 12px 16px 16px;
-    background: linear-gradient(to top, var(--bg-main) 60%, transparent);
-  }
-  .composer-inner { max-width: 760px; margin: 0 auto; }
-  .composer-box {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 18px; padding: 8px 8px 8px 14px;
-    display: flex; align-items: flex-end; gap: 8px;
-    transition: border-color .15s;
-  }
-  .composer-box:focus-within { border-color: var(--accent); }
-  .composer-box textarea {
-    flex: 1; background: transparent; border: none; outline: none;
-    color: var(--text-primary); font-size: 14.5px; line-height: 1.55;
-    resize: none; max-height: 160px; padding: 7px 0;
-  }
-  .composer-box textarea::placeholder { color: var(--text-muted); }
-  .composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
-  .composer-tools { display: flex; gap: 6px; }
-  .pill-toggle {
-    background: transparent; border: 1px solid var(--border);
-    color: var(--text-muted); padding: 5px 11px; border-radius: 999px;
-    font-size: 12px; font-family: inherit;
-  }
-  .pill-toggle.active { background: var(--accent); color: var(--bg-main); border-color: var(--accent); }
-  .send-btn {
-    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-    border: none; background: var(--btn-send-disabled); color: var(--btn-send-fg);
-    display: flex; align-items: center; justify-content: center;
-    transition: all .15s; font-size: 15px;
-  }
-  .send-btn.ready { background: var(--btn-send-bg); box-shadow: 0 4px 14px rgba(255,255,255,.2); }
-  .disclaimer { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 8px; }
-
-  .canvas-drawer {
-    width: 45%; background: var(--bg-canvas);
-    border-left: 1px solid var(--border);
-    display: none; flex-direction: column;
-  }
-  .canvas-drawer.open { display: flex; }
-  .canvas-header {
-    height: 50px; padding: 0 14px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 13px; font-weight: 600;
-  }
-  .canvas-editor {
-    flex: 1; background: transparent; border: none; color: var(--text-primary);
-    padding: 16px; font-family: monospace; font-size: 13.5px; line-height: 1.6;
-    resize: none; outline: none;
-  }
-
-  .ctx-menu {
-    position: fixed; z-index: 60;
-    background: var(--bg-surface); border: 1px solid var(--border-strong);
-    border-radius: 10px; padding: 4px 0;
-    display: none; flex-direction: column; min-width: 140px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.5);
-  }
-  .ctx-menu.open { display: flex; }
-  .ctx-menu button {
-    width: 100%; background: transparent; border: none; color: var(--text-primary);
-    padding: 8px 14px; font-size: 13px; text-align: left; font-family: inherit;
-  }
-  .ctx-menu button:hover { background: var(--bg-hover); }
-
-  @media (max-width: 768px) {
-    .sidebar { position: fixed; top: 0; bottom: 0; z-index: 40; left: 0; width: 270px; transform: translateX(-270px); }
-    .sidebar:not(.collapsed) { transform: translateX(0); }
-    .icon-btn#openSidebarBtn { display: flex; }
-    .canvas-drawer { position: fixed; inset: 0; width: 100%; z-index: 50; }
-    .model-select { max-width: 110px; }
-    .send-btn { width: 32px; height: 32px; }
-    .composer-box { padding: 6px 6px 6px 12px; }
-  }
-</style>
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; top: 0; bottom: 0; z-index: 30; left: 0; width: 260px; transform: translateX(0); transition: transform 0.2s ease; }
+      .sidebar.collapsed { transform: translateX(-260px); }
+      .canvas-drawer { position: fixed; inset: 0; width: 100%; z-index: 40; }
+      .model-select { max-width: 110px; }
+    }
+  </style>
 </head>
-<body>
-
-<!-- ================= AUTH PAGE ================= -->
-<div id="authPage" class="page active">
-  <div class="auth-card">
-    <div class="auth-logo">
-      <div class="logo-mark">CA</div>
-      <h1>Cosmic AI</h1>
-      <p>Asisten AI Agent</p>
-    </div>
-
-    <div class="tabs">
-      <button type="button" class="tab active" id="tabLogin" onclick="switchTab('login')">Masuk</button>
-      <button type="button" class="tab" id="tabRegister" onclick="switchTab('register')">Daftar</button>
-    </div>
-
-    <div class="auth-alert" id="authAlert"></div>
-
-    <!-- Login -->
-    <form id="loginForm" class="form-panel active" onsubmit="doLogin(event)">
-      <div class="field">
-        <label for="loginEmail">Email</label>
-        <input type="email" id="loginEmail" required placeholder="nama@email.com" autocomplete="email">
+  <!-- ===== AUTH SCREEN (Register / Login) ===== -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-mark">CA</div>
+        <h2>Cosmic AI</h2>
+        <p>Asisten AI Agent</p>
       </div>
-      <div class="field">
-        <label for="loginPassword">Password</label>
-        <div class="pw-wrap">
-          <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password">
-          <button type="button" class="pw-toggle" onclick="togglePw(this)" title="Tampilkan password">👁</button>
+
+      <!-- Register -->
+      <form class="auth-form active" id="registerForm" autocomplete="off" onsubmit="doRegister(event)">
+        <div class="field">
+          <label>Nama Depan *</label>
+          <input type="text" id="regFirstName" required minlength="1" maxlength="100" placeholder="Andika" />
         </div>
-      </div>
-      <button type="submit" class="btn-main" id="loginBtn"><span>Masuk</span></button>
-    </form>
-
-    <!-- Register -->
-    <form id="registerForm" class="form-panel" onsubmit="doRegister(event)">
-      <div class="field">
-        <label for="regFirstName">Nama Depan *</label>
-        <input type="text" id="regFirstName" required minlength="1" maxlength="100" placeholder="Andika" autocomplete="given-name">
-      </div>
-      <div class="field">
-        <label for="regLastName">Nama Belakang <span style="color:var(--text-muted);font-weight:400;">(opsional)</span></label>
-        <input type="text" id="regLastName" maxlength="100" placeholder="Dwi Pradita" autocomplete="family-name">
-      </div>
-      <div class="field">
-        <label for="regBirthDate">Tanggal Lahir *</label>
-        <input type="date" id="regBirthDate" required>
-      </div>
-      <div class="field">
-        <label for="regEmail">Email *</label>
-        <input type="email" id="regEmail" required placeholder="anda@email.com" autocomplete="email">
-      </div>
-      <div class="field">
-        <label for="regPassword">Password *</label>
-        <div class="pw-wrap">
-          <input type="password" id="regPassword" required minlength="8" placeholder="Minimal 8 karakter" autocomplete="new-password" oninput="pwMeter(this.value)">
-          <button type="button" class="pw-toggle" onclick="togglePw(this)" title="Tampilkan password">👁</button>
+        <div class="field">
+          <label>Nama Belakang <span class="opt">(opsional)</span></label>
+          <input type="text" id="regLastName" maxlength="100" placeholder="Dwi Pradita" />
         </div>
-        <div class="pw-meter" id="pwMeterBars">
-          <div></div><div></div><div></div><div></div><div></div>
+        <div class="field">
+          <label>Tanggal Lahir *</label>
+          <input type="date" id="regBirthDate" required />
         </div>
-      </div>
-      <button type="submit" class="btn-main" id="registerBtn"><span>Daftar</span></button>
-    </form>
-
-    <div class="auth-note">
-      Data Anda dienkripsi &amp; dilindungi <b>Row Level Security</b> di Supabase.<br>
-      Password di-hash (PBKDF2) — tidak pernah disimpan dalam bentuk polos.
-    </div>
-  </div>
-</div>
-
-<!-- ================= MAIN APP PAGE ================= -->
-<div id="appPage" class="page">
-  <aside class="sidebar collapsed" id="sidebar">
-    <div class="sidebar-top">
-      <button class="icon-btn" onclick="toggleSidebar()" title="Tutup Sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>
-      <button class="icon-btn" onclick="newChat()" title="Obrolan Baru"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-    </div>
-    <div class="history" id="historyList"></div>
-    <div class="sidebar-footer">
-      <div class="avatar" id="userAvatar">CA</div>
-      <div class="user-meta">
-        <div class="n" id="userName">Cosmic AI</div>
-        <div class="e" id="userEmail">Siap Digunakan</div>
-      </div>
-      <button class="logout-btn" onclick="logout()">Keluar</button>
-    </div>
-  </aside>
-  <div class="backdrop" id="backdrop" onclick="toggleSidebar()"></div>
-
-  <div class="main-wrap">
-    <header class="topbar">
-      <div class="topbar-left">
-        <button class="icon-btn" id="openSidebarBtn" onclick="toggleSidebar()" style="display:none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>
-        <select class="model-select" id="modelSelect"><option value="Cosmic-v2.0-Max">Cosmic-v2.0-Max</option></select>
-      </div>
-      <div style="display:flex; align-items:center; gap:8px;">
-        <button class="pill-toggle" id="searchToggle" onclick="toggleSearch()" title="Cari Web">🔎 Web</button>
-        <button class="pill-toggle" id="tempChatBtn" onclick="toggleTempChat()" title="Chat Sementara (Tidak Disimpan)">🕶 Sementara</button>
-        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Tema"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button>
-        <button class="icon-btn" onclick="toggleCanvas()" title="Canvas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 3 21 3 21 7"/><path d="M11 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
-      </div>
-    </header>
-
-    <div class="chat-scroll" id="chatScroll">
-      <div class="chat-inner" id="messages">
-        <div class="welcome" id="emptyState">
-          <div class="logo-mark">CA</div>
-          <h2 id="greetingTitle">Halo!</h2>
-          <p>Ajukan pertanyaan, minta gambar, atau cari info dari web.</p>
-          <div class="chips">
-            <button class="chip" onclick="useChip(this.textContent)">Jelaskan quantum computing dengan sederhana</button>
-            <button class="chip" onclick="useChip(this.textContent)">Buatkan gambar kucing di bulan</button>
-            <button class="chip" onclick="useChip(this.textContent)">Tips belajar programming</button>
-          </div>
+        <div class="field">
+          <label>Email *</label>
+          <input type="email" id="regEmail" required placeholder="anda@email.com" />
         </div>
-      </div>
-    </div>
+        <div class="field">
+          <label>Password *</label>
+          <input type="password" id="regPassword" required minlength="8" placeholder="Minimal 8 karakter" oninput="updatePwMeter(this)" />
+          <div class="pw-meter"><div id="pwMeterBar"></div></div>
+        </div>
+        <button type="submit" class="auth-btn" id="regBtn">Daftar</button>
+        <div class="auth-msg show err" id="regMsg"></div>
+        <div class="auth-alt">Sudah Punya Akun? <a onclick="showLogin()">Silahkan Masuk</a></div>
+      </form>
 
-    <div class="composer">
-      <div class="composer-inner">
-        <div class="composer-box">
-          <textarea id="promptInput" rows="1" placeholder="Ketik pesan ke Cosmic AI..." oninput="handleInput(this)" onkeydown="handleKey(event)"></textarea>
-          <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Kirim">➤</button>
+      <!-- Login -->
+      <form class="auth-form" id="loginForm" autocomplete="off" onsubmit="doLogin(event)">
+        <div class="field">
+          <label>Email *</label>
+          <input type="email" id="loginEmail" required placeholder="anda@email.com" />
         </div>
-        <div class="composer-bar">
-          <div class="composer-tools">
-            <button class="pill-toggle" id="searchToggleMobile" onclick="toggleSearch()" title="Cari Web">🔎 Web</button>
-            <button class="pill-toggle" id="tempChatBtnMobile" onclick="toggleTempChat()" title="Chat Sementara">🕶 Sementara</button>
-            <button class="icon-btn" onclick="toggleCanvas()" title="Canvas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 3 21 3 21 7"/><path d="M11 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
-          </div>
+        <div class="field">
+          <label>Password *</label>
+          <input type="password" id="loginPassword" required placeholder="Password Anda" />
         </div>
-        <div class="disclaimer">Model: Cosmic-v2.0-Max via 9Router • Chat disimpan ke Supabase per akun</div>
+        <button type="submit" class="auth-btn" id="loginBtn">Masuk</button>
+        <div class="auth-msg show err" id="loginMsg"></div>
+        <div class="auth-alt">Belum Punya Akun? <a onclick="showRegister()">Silahkan Daftar</a></div>
+      </form>
+
+      <div class="auth-note">
+        Data Anda dienkripsi &amp; dilindungi <b>Row Level Security</b> di Supabase.<br>
+        Password di-hash (PBKDF2) — tidak pernah disimpan dalam bentuk polos.
       </div>
     </div>
   </div>
 
-  <aside class="canvas-drawer" id="canvasDrawer">
-    <div class="canvas-header">
-      <span>Canvas / Code</span>
-      <div style="display:flex; gap:6px;">
-        <button class="mini-btn" onclick="copyCanvas()">Salin</button>
-        <button class="icon-btn" onclick="toggleCanvas()" style="width:32px;height:32px;padding:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+
+  <!-- ===== MAIN APP ===== -->
+  <div id="appScreen">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <button class="icon-btn" onclick="toggleSidebar()" title="Tutup Sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>
+        <button class="icon-btn" onclick="newChat()" title="Obrolan Baru"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+      <div class="sidebar-footer">
+        <div class="avatar" id="userAvatar">CA</div>
+        <div>
+          <div class="footer-name" id="userName">Cosmic AI</div>
+          <div class="footer-sub" id="userEmail">Siap Digunakan</div>
+        </div>
+        <button class="logout-btn" onclick="logout()">Keluar</button>
+      </div>
+    </aside>
+
+    <div class="backdrop" id="backdrop" onclick="toggleSidebar()"></div>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="openSidebarBtn" onclick="toggleSidebar()" style="display:none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>
+          <select class="model-select" id="modelSelect"><option value="Cosmic-v2.0-Max">Cosmic-v2.0-Max</option></select>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn" id="canvasToggleBtn" onclick="toggleCanvas()" title="Canvas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg></button>
+          <button class="icon-btn" id="tempChatBtn" onclick="toggleTempChat()" title="Obrolan Sementara"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-dasharray="3 3"/></svg></button>
+          <button class="icon-btn" onclick="toggleTheme()" title="Ganti Tema"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <div class="chat-column">
+          <div class="chat-scroll" id="chatScroll">
+            <div class="empty-state" id="emptyState">
+              <h1 id="greetingTitle">Apa yang bisa saya bantu?</h1>
+              <div class="chips-row">
+                <button class="chip" onclick="useChip('Gambar seekor kucing astronot di bulan')">Buat Gambar</button>
+                <button class="chip" onclick="useChip('Cari berita terbaru tentang AI hari ini')">Cari Berita</button>
+                <button class="chip" onclick="useChip('Ringkas isi link https://9router.com')">Ringkas Link</button>
+              </div>
+            </div>
+            <div class="messages" id="messages" style="display:none;"></div>
+          </div>
+
+          <div class="composer-wrap">
+            <div class="composer-box">
+              <textarea id="promptInput" rows="1" placeholder="Kirim pesan ke Cosmic AI..." oninput="handleInput(this)" onkeydown="handleKey(event)"></textarea>
+              <div class="composer-bar">
+                <div class="composer-tools">
+                  <button class="pill-toggle" id="searchToggle" onclick="this.classList.toggle('active')">Cari</button>
+                  <button class="pill-toggle active" id="agentToggle" onclick="this.classList.toggle('active')">Agen</button>
+                </div>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Kirim"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+              </div>
+            </div>
+            <div class="disclaimer" id="statusFooter">Terhubung • Cosmic AI dapat membuat kesalahan.</div>
+          </div>
+        </div>
+        <aside class="canvas-drawer" id="canvasDrawer">
+          <div class="canvas-header"><span>Cosmic Canvas</span><div style="display:flex;gap:6px;"><button class="mini-btn" onclick="copyCanvas()">Salin</button><button class="mini-btn" onclick="toggleCanvas()">Tutup</button></div></div>
+          <textarea class="canvas-editor" id="canvasEditor" placeholder="// Kode atau dokumen akan muncul di sini..."></textarea>
+        </aside>
       </div>
     </div>
-    <textarea class="canvas-editor" id="canvasEditor" placeholder="// Kode atau dokumen akan muncul di sini..."></textarea>
-  </aside>
+  </div>
 
   <div class="ctx-menu" id="ctxMenu"><button data-action="rename">Edit Nama</button><button data-action="delete">Hapus</button></div>
-</div>
 
-<!-- Supabase SDK (bundel lokal - wajib agar APK tidak bergantung CDN) -->
-<script src="supabase.min.js"></script>
 
-<script>
-/* ============ CONFIG ============ */
-const NINEROUTER_BASE = "https://9router-production-8dbef2bd.up.railway.app";
-const NINEROUTER_KEY = "sk-ff74c00ccc52a6c7-uwzt0n-9b95e3c1";
-const SUPABASE_URL = "https://zbprqmrojqroisycmwkg.supabase.co";
-const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpicHJxbXJvanFyb2lzeWNtd2tnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyMzEzODUsImV4cCI6MjA5NjgwNzM4NX0.eVsa_FQCzYYdmXAKz9b3zRB1rI0VvxO2uPmmRjrQToA";
-
-/* Create Supabase client */
-if (typeof window.supabase !== "undefined") {
-  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: "cosmic_auth" }
-  });
-} else {
-  supabase = null;
-}
-
-/* ============ STATE ============ */
-let currentUserId = null;
-let currentProfile = null;
-let sessions = [];
-let activeSessionId = null, conversation = [], isTempChat = false, busy = false, ctxTargetId = null;
-let persistTimer = null;
-
-/* ============ AUTH UI ============ */
-function switchTab(tab) {
-  const loginForm = document.getElementById("loginForm");
-  const registerForm = document.getElementById("registerForm");
-  const tabLogin = document.getElementById("tabLogin");
-  const tabRegister = document.getElementById("tabRegister");
-
-  if (tab === "login") {
-    loginForm.style.display = "flex";
-    registerForm.style.display = "none";
-    tabLogin.classList.add("active");
-    tabRegister.classList.remove("active");
-  } else {
-    loginForm.style.display = "none";
-    registerForm.style.display = "flex";
-    tabLogin.classList.remove("active");
-    tabRegister.classList.add("active");
-  }
-  showAlert(null);
-}
-
-function showAlert(text, type) {
-  const el = document.getElementById("authAlert");
-  if (!text) {
-    el.className = "auth-alert";
-    el.textContent = "";
-    return;
-  }
-  el.className = "auth-alert show " + (type || "");
-  el.textContent = text;
-}
-
-function showMsg(id, text, isErr) {
-  const el = document.getElementById(id);
-  el.textContent = text;
-  el.className = "auth-msg show" + (isErr ? " err" : "");
-}
-function hideMsg(id) {
-  const el = document.getElementById(id);
-  el.className = "auth-msg";
-  el.textContent = "";
-}
-
-function togglePw(btn) {
-  const input = btn.parentElement.querySelector("input");
-  input.type = input.type === "password" ? "text" : "password";
-  btn.textContent = input.type === "password" ? "👁" : "🔒";
-}
-
-function pwMeter(v) {
-  let score = 0;
-  if (v.length >= 8) score++;
-  if (v.length >= 12) score++;
-  if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
-  if (/\d/.test(v)) score++;
-  if (/[^A-Za-z0-9]/.test(v)) score++;
-  document.querySelectorAll("#pwMeterBars div").forEach((b, i) => {
-    b.className = i < score ? "on " + (score >= 4 ? "best" : score === 3 ? "good" : "") : "";
-  });
-}
-
-function setBtnLoading(btn, on, label) {
-  if (on) {
-    btn.dataset.orig = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span><span>Memproses…</span>';
-  } else {
-    btn.disabled = false;
-    btn.innerHTML = label;
-  }
-}
-
-function translateAuthError(msg) {
-  const m = (msg || "").toLowerCase();
-  if (m.includes("already registered") || m.includes("already been registered")) return "Email sudah terdaftar. Silakan gunakan tab Masuk.";
-  if (m.includes("invalid login") || m.includes("invalid credentials")) return "Email atau password salah.";
-  if (m.includes("email not confirmed")) return "Email belum diverifikasi. Cek kotak masuk Anda.";
-  if (m.includes("rate limit") || m.includes("too many requests")) return "Terlalu banyak percobaan. Tunggu sebentar.";
-  if (m.includes("weak password")) return "Password terlalu lemah.";
-  return msg || "Terjadi kesalahan.";
-}
-
-async function doRegister(e) {
-  e.preventDefault();
-  setBtnLoading(document.getElementById("registerBtn"), true);
-  try {
-    const firstName = document.getElementById("regFirstName").value.trim();
-    const lastName = document.getElementById("regLastName").value.trim();
-    const birthDate = document.getElementById("regBirthDate").value;
-    const email = document.getElementById("regEmail").value.trim().toLowerCase();
-    const password = document.getElementById("regPassword").value;
-
-    if (!firstName || !birthDate || !email || password.length < 8) {
-      showAlert("Lengkapi semua data. Password minimal 8 karakter.", "err");
-      return;
+  <!-- Supabase JS SDK - LOCAL FIRST (wajib untuk APK), CDN sebagai fallback -->
+  <script src="supabase.min.js" onerror="window.__supabaseLocalFailed=true"></script>
+  <script>
+    // Fallback ke CDN hanya jika file lokal gagal dimuat
+    if (!window.supabase) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');
     }
-    const bd = new Date(birthDate);
-    const now = new Date();
-    let age = now.getFullYear() - bd.getFullYear();
-    const m = now.getMonth() - bd.getMonth();
-    if (m < 0 || (m === 0 && now.getDate() < bd.getDate())) age--;
-    if (age < 10 || age > 120) {
-      showAlert("Tanggal lahir tidak valid.", "err");
-      return;
-    }
+  </script>
+  <script>
+    /* ============ GLOBAL ERROR CAPTURE ============ */
+    // Tangkap error JS secepat mungkin agar user melihat pesan jelas (bukan halaman diam)
+            /* ============ CONFIG ============ */
+    const NINEROUTER_BASE = "https://9router-production-8dbef2bd.up.railway.app";
+    const NINEROUTER_KEY = "sk-ff74c00ccc52a6c7-uwzt0n-9b95e3c1";
+    const SUPABASE_URL = "https://zbprqmrojqroisycmwkg.supabase.co";
+    const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpicHJxbXJvanFyb2lzeWNtd2tnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyMzEzODUsImV4cCI6MjA5NjgwNzM4NX0.eVsa_FQCzYYdmXAKz9b3zRB1rI0VvxO2uPmmRjrQToA";
 
-    const { data, error } = await supabase.auth.signUp({
-      email, password,
-      options: { data: { first_name: firstName, last_name: lastName || null, birth_date: birthDate } }
-    });
-    if (error) throw error;
-
-    if (data.session) {
-      await bootApp(data.session.user);
+    let supabase = null;
+    let sdkError = null;
+    if (typeof window.supabase === "undefined" || typeof window.supabase.createClient !== "function") {
+      sdkError = "SDK Supabase gagal dimuat. Periksa koneksi internet lalu buka ulang aplikasi.";
     } else {
-      const fb = await supabase.auth.signInWithPassword({ email, password });
-      if (fb.data.session) {
-        await bootApp(fb.data.session.user);
+      try {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            storageKey: "cosmic_auth"
+          }
+        });
+      } catch (e) {
+        sdkError = "Gagal membuat koneksi Supabase: " + (e && e.message ? e.message : e);
+      }
+    }
+    if (sdkError) {
+          }
+
+    let currentUserId = null;
+    let currentProfile = null;
+    let sessions = [];
+    let activeSessionId = null, conversation = [], isTempChat = false, busy = false, ctxTargetId = null;
+    let persistTimer = null;
+
+
+    /* ============ AUTH FLOW ============ */
+    function showAuthScreen() {
+      document.getElementById("authScreen").style.display = "flex";
+      document.getElementById("appScreen").classList.remove("active");
+    }
+    function showApp() {
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("appScreen").classList.add("active");
+      newChat();
+      renderHistory();
+      syncBackdrop();
+    }
+    function showLogin() {
+      document.getElementById("registerForm").classList.remove("active");
+      document.getElementById("loginForm").classList.add("active");
+      hideMsg("regMsg");
+      hideMsg("loginMsg");
+    }
+    function showRegister() {
+      document.getElementById("loginForm").classList.remove("active");
+      document.getElementById("registerForm").classList.add("active");
+      hideMsg("loginMsg");
+      hideMsg("regMsg");
+    }
+    function showMsg(id, text, isErr) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = "auth-msg show" + (isErr ? " err" : "");
+    }
+    function hideMsg(id) {
+      const el = document.getElementById(id);
+      el.className = "auth-msg";
+      el.textContent = "";
+    }
+
+    function updatePwMeter(input) {
+      const v = input.value;
+      let score = 0;
+      if (v.length >= 8) score++;
+      if (v.length >= 12) score++;
+      if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+      if (/\d/.test(v)) score++;
+      if (/[^A-Za-z0-9]/.test(v)) score++;
+      const bar = document.getElementById("pwMeterBar");
+      const pct = Math.min(score / 5 * 100, 100);
+      bar.style.width = pct + "%";
+      bar.style.background = score >= 4 ? "var(--text-primary)" : score >= 2 ? "var(--text-muted)" : "var(--error)";
+    }
+
+    async function doRegister(e) {
+      e.preventDefault();
+      if (!supabase) {
+        showMsg("regMsg", "Koneksi database (Supabase) belum siap. Periksa koneksi internet dan buka ulang aplikasi.", true);
+        return;
+      }
+      hideMsg("regMsg");
+      const btn = document.getElementById("regBtn");
+      btn.disabled = true; btn.textContent = "Memproses...";
+      try {
+        const firstName = document.getElementById("regFirstName").value.trim();
+        const lastName = document.getElementById("regLastName").value.trim();
+        const birthDate = document.getElementById("regBirthDate").value;
+        const email = document.getElementById("regEmail").value.trim().toLowerCase();
+        const password = document.getElementById("regPassword").value;
+
+        // Client-side validation
+        if (!firstName || !birthDate || !email || password.length < 8) {
+          showMsg("regMsg", "Lengkapi semua data. Password minimal 8 karakter.", true);
+          return;
+        }
+        // Simple age sanity (>= 10, <= 120)
+        const bd = new Date(birthDate);
+        const now = new Date();
+        let age = now.getFullYear() - bd.getFullYear();
+        const m = now.getMonth() - bd.getMonth();
+        if (m < 0 || (m === 0 && now.getDate() < bd.getDate())) age--;
+        if (age < 10 || age > 120) {
+          showMsg("regMsg", "Tanggal lahir tidak valid.", true);
+          return;
+        }
+
+        const { data, error } = await supabase.auth.signUp({
+          email, password,
+          options: {
+            data: { first_name: firstName, last_name: lastName || null, birth_date: birthDate },
+          }
+        });
+
+        if (error) {
+          showMsg("regMsg", translateAuthError(error.message), true);
+          return;
+        }
+        if (data.session) {
+          // Auto login (email confirmations disabled)
+          showMsg("regMsg", "Berhasil mendaftar. Memuat aplikasi...", false);
+          await bootApp(data.session.user);
+        } else {
+          try {
+            const fb = await supabase.auth.signInWithPassword({ email, password });
+            if (!fb.error && fb.data.session) {
+              showMsg("regMsg", "Berhasil mendaftar dan masuk. Memuat aplikasi...", false);
+              await bootApp(fb.data.session.user);
+            } else {
+              showMsg("regMsg", "Akun dibuat! Cek email Anda untuk konfirmasi, lalu klik 'Silahkan Masuk'.", false);
+              showLogin();
+              document.getElementById("loginEmail").value = email;
+            }
+          } catch (fbe) {
+            showMsg("regMsg", "Akun dibuat. Login gagal: " + fbe.message);
+            showLogin();
+            document.getElementById("loginEmail").value = email;
+          }
+        }
+      } catch (ex) {
+        const emsg = ex && ex.message ? ex.message : "Terjadi kesalahan tidak dikenal.";
+        showMsg("regMsg", "Gagal mendaftar: " + emsg, true);
+      } finally {
+        btn.disabled = false; btn.textContent = "Daftar";
+      }
+    }
+
+    async function doLogin(e) {
+      e.preventDefault();
+      hideMsg("loginMsg");
+      const btn = document.getElementById("loginBtn");
+      btn.disabled = true; btn.textContent = "Memproses...";
+      try {
+        const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+        const password = document.getElementById("loginPassword").value;
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          showMsg("loginMsg", translateAuthError(error.message), true);
+          return;
+        }
+        showMsg("loginMsg", "Berhasil masuk. Memuat aplikasi...", false);
+        await bootApp(data.user);
+      } catch (ex) {
+        showMsg("loginMsg", "Kesalahan jaringan: " + ex.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = "Masuk";
+      }
+    }
+
+
+    async function logout() {
+      closeCtxMenu();
+      await supabase.auth.signOut();
+      currentUserId = null;
+      currentProfile = null;
+      sessions = [];
+      activeSessionId = null;
+      conversation = [];
+      showAuthScreen();
+      showRegister();
+    }
+
+    /* ============ SESSION PERSISTENCE (Supabase) ============ */
+    function queuePersist() {
+      if (!currentUserId) return;
+      clearTimeout(persistTimer);
+      persistTimer = setTimeout(persistNow, 1200);
+    }
+    async function persistNow() {
+      if (!currentUserId) return;
+      try {
+        const payload = sessions.map(s => ({
+          id: s.id, user_id: currentUserId, title: s.title,
+          messages: JSON.stringify(s.messages), updated_at: new Date(s.updated).toISOString()
+        }));
+        if (payload.length) {
+          await supabase.from("chat_sessions").upsert(payload, { onConflict: "id, user_id" });
+        }
+        // Delete removed sessions
+        const dbRows = await supabase.from("chat_sessions").select("id").eq("user_id", currentUserId);
+        const keep = new Set(sessions.map(s => s.id));
+        for (const r of (dbRows.data || [])) {
+          if (!keep.has(r.id)) {
+            await supabase.from("chat_sessions").delete().eq("id", r.id).eq("user_id", currentUserId);
+          }
+        }
+      } catch (_) { /* offline: retry later */ }
+    }
+
+    /* ============ CHAT HISTORY ============ */
+    function renderHistory() {
+      const list = document.getElementById("historyList"); list.innerHTML = "";
+      if (!sessions.length) {
+        list.innerHTML = "<div class='history-label'>Riwayat</div><div class='history-item' style='opacity:.5'>Belum ada obrolan</div>";
+        return;
+      }
+      sessions.sort((a,b) => b.updated - a.updated).forEach(s => {
+        const item = document.createElement("div");
+        item.className = "history-item" + (s.id === activeSessionId ? " active" : "");
+        item.dataset.id = s.id;
+        item.innerHTML = `<span class="h-title">${escapeHtml(s.title)}</span><button class="h-more">⋯</button>`;
+        item.addEventListener("click", () => loadSession(s.id));
+        const more = item.querySelector(".h-more");
+        more.addEventListener("click", (e) => {
+          e.stopPropagation(); e.preventDefault();
+          ctxTargetId = s.id;
+          const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
+          const r = item.getBoundingClientRect();
+          menu.style.left = Math.min(r.right + 8, window.innerWidth - 150) + "px";
+          menu.style.top = (r.top + 6) + "px";
+        });
+        let lpTimer = null;
+        item.addEventListener("touchstart", () => {
+          lpTimer = setTimeout(() => {
+            ctxTargetId = s.id;
+            const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
+            const rect = item.getBoundingClientRect();
+            menu.style.left = Math.min(rect.right + 8, window.innerWidth - 150) + "px";
+            menu.style.top = (rect.top + 6) + "px";
+          }, 450);
+        }, { passive: true });
+        item.addEventListener("touchend", () => clearTimeout(lpTimer));
+        item.addEventListener("touchmove", () => clearTimeout(lpTimer));
+        list.appendChild(item);
+      });
+    }
+
+    function loadSession(id) {
+      const s = sessions.find(x => x.id === id); if(!s) return;
+      activeSessionId = id; conversation = JSON.parse(JSON.stringify(s.messages));
+      document.getElementById("emptyState").style.display = "none";
+      const mEl = document.getElementById("messages"); mEl.style.display = "flex"; mEl.innerHTML = "";
+      conversation.forEach((m, i) => mEl.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content)));
+      const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
+      renderHistory();
+    }
+
+    function newChat() {
+      activeSessionId = null; conversation = [];
+      const mEl = document.getElementById("messages"); mEl.innerHTML = ""; mEl.style.display = "none";
+      document.getElementById("emptyState").style.display = "block";
+    }
+
+    function deleteSession(id) {
+      sessions = sessions.filter(x => x.id !== id);
+      if (activeSessionId === id) newChat();
+      renderHistory();
+      closeCtxMenu();
+      queuePersist();
+    }
+
+    function startRename(itemEl, s) {
+      const titleSpan = itemEl.querySelector(".h-title");
+      const input = document.createElement("input");
+      input.className = "h-edit-input";
+      input.value = s.title;
+      titleSpan.style.display = "none";
+      const more = itemEl.querySelector(".h-more"); more.style.display = "none";
+      itemEl.insertAdjacentElement("afterbegin", input);
+      input.focus(); input.select();
+      let done = false;
+      const finish = () => {
+        if (done) return; done = true;
+        s.title = input.value.trim() || s.title;
+        s.updated = Date.now();
+        input.remove(); titleSpan.style.display = ""; more.style.display = "";
+        renderHistory(); queuePersist();
+      };
+      input.onkeydown = (e) => { if (e.key === "Enter") finish(); if (e.key === "Escape") { done = true; input.remove(); titleSpan.style.display = ""; more.style.display = ""; renderHistory(); } };
+      input.onblur = finish;
+    }
+
+    function closeCtxMenu() {
+      document.getElementById("ctxMenu").classList.remove("open");
+      ctxTargetId = null;
+    }
+
+    /* ============ MARKDOWN ============ */
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>\"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
+    }
+    function renderMarkdown(raw) {
+      let s = raw.replace(/```(\w*)\n?([\s\S]*?)```/g, (m, lang, code) => {
+        document.getElementById("canvasEditor").value = code.trim();
+        return `<pre><code>${escapeHtml(code.trim())}</code></pre>`;
+      });
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\n/g, "<br>");
+      return s;
+    }
+
+    /* ============ MESSAGES ============ */
+    function userMsgEl(content, i) {
+      const div = document.createElement("div"); div.className = "msg-user";
+      div.innerHTML = `<div>${escapeHtml(content).replace(/\n/g,"<br>")}</div><div class="msg-actions msg-actions-user"><button class="mini-btn" onclick="editMsg(${i})">Edit</button><button class="mini-btn" onclick="regen(${i})">Ulang</button></div>`;
+      return div;
+    }
+    function aiMsgEl(content) {
+      const div = document.createElement("div"); div.className = "msg-ai";
+      const c = document.createElement("div"); c.className = "msg-content";
+      if (content.startsWith("IMAGE_URL:")) c.innerHTML = `<img src="${escapeHtml(content.replace("IMAGE_URL:",""))}" alt="Generated Image">`;
+      else c.innerHTML = renderMarkdown(content);
+      div.appendChild(c);
+      const actions = document.createElement("div");
+      actions.className = "msg-actions";
+      actions.innerHTML = `<button class="mini-btn">Salin</button><button class="mini-btn">Buka di Canvas</button>`;
+      actions.querySelector("button:first-child").onclick = () => navigator.clipboard.writeText(content);
+      actions.querySelector("button:last-child").onclick = toggleCanvas;
+      div.appendChild(actions);
+      return div;
+    }
+    function rebuildMessages() {
+      const el = document.getElementById("messages"); el.innerHTML = "";
+      conversation.forEach((m, i) => el.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content)));
+      const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
+    }
+
+    function editMsg(i) {
+      conversation = conversation.slice(0, i + 1);
+      document.getElementById("promptInput").value = conversation[i].content;
+      rebuildMessages();
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("messages").style.display = "flex";
+      handleInput(document.getElementById("promptInput"));
+      document.getElementById("promptInput").focus();
+    }
+    function regen(i) {
+      conversation = conversation.slice(0, i + 1);
+      rebuildMessages();
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("messages").style.display = "flex";
+      callAssistant();
+    }
+
+    /* ============ API ============ */
+    async function fetchJSON(url, opts) {
+      const res = await fetch(url, opts);
+      if (!res.ok) {
+        let body = "";
+        try { body = await res.text(); } catch (_) {}
+        throw new Error("HTTP " + res.status + (body ? ": " + body.slice(0, 200) : ""));
+      }
+      const text = await res.text();
+      try { return JSON.parse(text); }
+      catch {
+        const lines = text.split("\n").filter(l => l.startsWith("data: "));
+        if (!lines.length) throw new Error("Respon tidak valid");
+        return JSON.parse(lines[lines.length - 1].slice(6).trim());
+      }
+    }
+
+    async function callAssistant() {
+      busy = true; document.getElementById("sendBtn").disabled = true;
+      const mEl = document.getElementById("messages");
+      const aiDiv = document.createElement("div"); aiDiv.className = "msg-ai";
+      const cEl = document.createElement("div"); cEl.className = "msg-content";
+      cEl.textContent = "Menjawab...";
+      aiDiv.appendChild(cEl); mEl.appendChild(aiDiv);
+      const steps = document.createElement("div"); steps.className = "reasoning-box";
+      steps.innerHTML = "<summary>Proses…</summary><div class='reasoning-steps'></div>";
+      aiDiv.insertBefore(steps, cEl);
+      const stepEl = steps.querySelector(".reasoning-steps");
+      const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
+
+      try {
+        const prompt = conversation[conversation.length - 1].content.toLowerCase();
+        let finalContent = "";
+
+        if (prompt.includes("gambar") || prompt.includes("lukis") || prompt.includes("draw")) {
+          stepEl.innerHTML = "→ Deteksi gambar<br>→ Generate...<br>";
+          const imgRes = await fetchJSON(NINEROUTER_BASE + "/v1/images/generations", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
+            body: JSON.stringify({ model: "gemini/gemini-3.1-flash-image-preview", prompt, size: "1024x1024" })
+          });
+          if (imgRes.data?.[0]?.url) { finalContent = `IMAGE_URL:${imgRes.data[0].url}`; stepEl.innerHTML += "→ Selesai.<br>"; }
+          else throw new Error(imgRes.error?.message?.includes("429") ? "Kuota gambar penuh (429), coba nanti." : "Gagal membuat gambar.");
+        }
+        else if (document.getElementById("searchToggle").classList.contains("active")) {
+          stepEl.innerHTML = "→ Mencari web...<br>";
+          const sRes = await fetchJSON(NINEROUTER_BASE + "/v1/search", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
+            body: JSON.stringify({ model: "tavily", query: prompt, max_results: 3 })
+          });
+          const context = (sRes.results || []).map(r => `Sumber: ${r.url}\n${r.snippet || ""}`).join("\n\n");
+          stepEl.innerHTML = `→ ${sRes.results?.length || 0} hasil<br>→ Menjawab...<br>`;
+          const chatMsgs = [{ role: "system", content: "Gunakan konteks web berikut jika relevan:\n" + context }, ...conversation];
+          const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
+            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: chatMsgs, stream: false, reasoning_effort: "minimal" })
+          });
+          finalContent = cRes.choices[0].message.content;
+        }
+        else if (prompt.includes("http")) {
+          const url = prompt.match(/https?:\/\/[^\s]+/)?.[0];
+          stepEl.innerHTML = `→ Membaca ${url}<br>`;
+          const fRes = await fetchJSON(NINEROUTER_BASE + "/v1/web/fetch", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
+            body: JSON.stringify({ model: "jina-reader", url })
+          });
+          stepEl.innerHTML += "→ Menganalisis...<br>";
+          const chatMsgs = [{ role: "system", content: "Konteks dari URL " + url + ":\n" + (fRes.content?.text || "") }, ...conversation];
+          const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
+            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: chatMsgs, stream: false, reasoning_effort: "minimal" })
+          });
+          finalContent = cRes.choices[0].message.content;
+        }
+        else {
+          stepEl.innerHTML = "→ Berpikir...<br>";
+          const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
+            body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: conversation, stream: false, reasoning_effort: "minimal" })
+          });
+          finalContent = cRes.choices[0].message.content;
+        }
+
+        conversation.push({ role: "assistant", content: finalContent });
+        if (finalContent.startsWith("IMAGE_URL:")) cEl.innerHTML = `<img src="${escapeHtml(finalContent.replace("IMAGE_URL:",""))}" alt="Generated Image">`;
+        else cEl.innerHTML = renderMarkdown(finalContent);
+        if (!isTempChat) touchSession();
+
+      } catch (e) {
+        cEl.innerHTML = `<span style="color:var(--error)">Error: ${escapeHtml(e.message)}</span>`;
+      } finally {
+        busy = false; document.getElementById("sendBtn").disabled = false;
+        const sc = document.getElementById("chatScroll"); sc.scrollTop = sc.scrollHeight;
+      }
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("promptInput"); const text = input.value.trim(); if(!text || busy) return;
+      document.getElementById("emptyState").style.display = "none";
+      const mEl = document.getElementById("messages"); mEl.style.display = "flex";
+      input.value = ""; handleInput(input);
+      conversation.push({ role: "user", content: text });
+      mEl.appendChild(userMsgEl(text, conversation.length - 1));
+      touchSession();
+      await callAssistant();
+    }
+
+    function touchSession() {
+      if (isTempChat || !currentUserId) return;
+      if (!activeSessionId) {
+        const firstUser = conversation.find(m => m.role === "user");
+        activeSessionId = "s" + Date.now().toString(36);
+        sessions.unshift({ id: activeSessionId, title: (firstUser?.content || "Obrolan Baru").slice(0, 40), messages: JSON.parse(JSON.stringify(conversation)), updated: Date.now() });
       } else {
-        showAlert("Registrasi berhasil! Verifikasi email dulu, lalu klik tab Masuk.", "ok");
-        switchTab("login");
-        document.getElementById("loginEmail").value = email;
+        const s = sessions.find(x => x.id === activeSessionId);
+        s.messages = JSON.parse(JSON.stringify(conversation)); s.updated = Date.now();
       }
+      renderHistory(); queuePersist();
     }
-  } catch (err) {
-    showAlert(translateAuthError(err.message), "err");
-  } finally {
-    setBtnLoading(document.getElementById("registerBtn"), false, "<span>Daftar</span>");
-  }
-}
 
-async function doLogin(e) {
-  e.preventDefault();
-  setBtnLoading(document.getElementById("loginBtn"), true);
-  try {
-    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-    const password = document.getElementById("loginPassword").value;
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    await bootApp(data.user);
-  } catch (err) {
-    showAlert(translateAuthError(err.message), "err");
-  } finally {
-    setBtnLoading(document.getElementById("loginBtn"), false, "<span>Masuk</span>");
-  }
-}
-
-/* ============ APP BOOT ============ */
-async function bootApp(user) {
-  currentUserId = user.id;
-  try {
-    const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-    currentProfile = profile || { first_name: "User", last_name: null };
-    const { data: rows } = await supabase.from("chat_sessions")
-      .select("id, title, messages, updated_at")
-      .eq("user_id", user.id)
-      .order("updated_at", { ascending: false });
-    sessions = (rows || []).map(r => ({
-      id: r.id, title: r.title, updated: new Date(r.updated_at).getTime(),
-      messages: typeof r.messages === "string" ? JSON.parse(r.messages) : (r.messages || [])
-    }));
-  } catch (_) {
-    sessions = [];
-    currentProfile = { first_name: "User" };
-  }
-  const name = (currentProfile?.first_name || user.email || "User").trim();
-  document.getElementById("userName").textContent = name;
-  document.getElementById("userEmail").textContent = user.email;
-  document.getElementById("userAvatar").textContent = name.slice(0, 2).toUpperCase();
-  document.getElementById("greetingTitle").textContent = "Halo, " + name.split(" ")[0] + "!";
-  await loadModels();
-  renderHistory();
-  newChat();
-  showApp();
-}
-
-async function logout() {
-  closeCtxMenu();
-  await supabase.auth.signOut();
-  currentUserId = null;
-  currentProfile = null;
-  sessions = [];
-  activeSessionId = null;
-  conversation = [];
-  showAuthScreen();
-  switchTab("login");
-}
-
-/* ============ SESSION PERSISTENCE ============ */
-function queuePersist() {
-  if (!currentUserId) return;
-  clearTimeout(persistTimer);
-  persistTimer = setTimeout(persistNow, 1200);
-}
-async function persistNow() {
-  if (!currentUserId) return;
-  try {
-    const payload = sessions.map(s => ({
-      id: s.id, user_id: currentUserId, title: s.title,
-      messages: JSON.stringify(s.messages), updated_at: new Date(s.updated).toISOString()
-    }));
-    if (payload.length) {
-      await supabase.from("chat_sessions").upsert(payload, { onConflict: "id, user_id" });
+    async function loadModels() {
+      const select = document.getElementById("modelSelect");
+      try {
+        const res = await fetch(NINEROUTER_BASE + "/v1/models", { headers: { "Authorization": `Bearer ${NINEROUTER_KEY}` } });
+        const data = await res.json();
+        const combos = (data.data || []).filter(m => m.owned_by === "combo");
+        const list = combos.length ? combos : (data.data || []);
+        select.innerHTML = list.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join("");
+        select.value = "Cosmic-v2.0-Max";
+      } catch(e) {}
     }
-    const dbRows = await supabase.from("chat_sessions").select("id").eq("user_id", currentUserId);
-    const keep = new Set(sessions.map(s => s.id));
-    for (const r of (dbRows.data || [])) {
-      if (!keep.has(r.id)) {
-        await supabase.from("chat_sessions").delete().eq("id", r.id).eq("user_id", currentUserId);
+
+    /* ============ UI HELPERS ============ */
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      syncBackdrop();
+    }
+    function syncBackdrop() {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("backdrop");
+      const open = !sb.classList.contains("collapsed");
+      bd.classList.toggle("show", open && window.innerWidth <= 768);
+      document.getElementById("openSidebarBtn").style.display = open ? "none" : "inline-flex";
+    }
+    function toggleTheme() { document.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); }
+    function toggleCanvas() { document.getElementById("canvasDrawer").classList.toggle("open"); }
+    function toggleTempChat() { isTempChat = !isTempChat; document.getElementById("tempChatBtn").classList.toggle("active"); }
+    function handleInput(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; document.getElementById("sendBtn").classList.toggle("ready", el.value.trim().length > 0); }
+    function handleKey(e) { if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+    function useChip(t) { document.getElementById("promptInput").value = t; handleInput(document.getElementById("promptInput")); sendMessage(); }
+    function copyCanvas() { navigator.clipboard.writeText(document.getElementById("canvasEditor").value); }
+
+    document.addEventListener("click", (e) => { if (!e.target.closest("#ctxMenu")) closeCtxMenu(); });
+    document.getElementById("ctxMenu").onclick = (e) => {
+      const act = e.target.dataset.action;
+      if (!act || !ctxTargetId) return;
+      const targetId = ctxTargetId;
+      const s = sessions.find(x => x.id === targetId);
+      if (act === "delete") { deleteSession(targetId); }
+      else if (act === "rename" && s) {
+        closeCtxMenu();
+        const itemEl = document.querySelector(`.history-item[data-id="${targetId}"]`);
+        if (itemEl) startRename(itemEl, s);
       }
-    }
-  } catch (_) { /* offline: retry later */ }
-}
+    };
 
-/* ============ CHAT HISTORY ============ */
-function renderHistory() {
-  const list = document.getElementById("historyList"); list.innerHTML = "";
-  if (!sessions.length) {
-    list.innerHTML = "<div class='history-label'>Riwayat</div><div class='history-item' style='opacity:.5'>Belum ada obrolan</div>";
-    return;
-  }
-  sessions.sort((a,b) => b.updated - a.updated).forEach(s => {
-    const item = document.createElement("div");
-    item.className = "history-item" + (s.id === activeSessionId ? " active" : "");
-    item.dataset.id = s.id;
-    item.innerHTML = `<span class="h-title">${escapeHtml(s.title)}</span><button class="h-more">⋯</button>`;
-    item.addEventListener("click", () => loadSession(s.id));
-    const more = item.querySelector(".h-more");
-    more.addEventListener("click", (e) => {
-      e.stopPropagation(); e.preventDefault();
-      ctxTargetId = s.id;
-      const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
-      const r = item.getBoundingClientRect();
-      menu.style.left = Math.min(r.right + 8, window.innerWidth - 150) + "px";
-      menu.style.top = (r.top + 6) + "px";
-    });
-    let lpTimer = null;
-    item.addEventListener("touchstart", () => {
-      lpTimer = setTimeout(() => {
-        ctxTargetId = s.id;
-        const menu = document.getElementById("ctxMenu"); menu.classList.add("open");
-        const rect = item.getBoundingClientRect();
-        menu.style.left = Math.min(rect.right + 8, window.innerWidth - 150) + "px";
-        menu.style.top = (rect.top + 6) + "px";
-      }, 450);
-    }, { passive: true });
-    item.addEventListener("touchend", () => clearTimeout(lpTimer));
-    item.addEventListener("touchmove", () => clearTimeout(lpTimer));
-    list.appendChild(item);
-  });
-}
+    /* ============ INIT ============ */
+    (async function init() {
+      // Birth date input: limit to past dates
+      const bd = document.getElementById("regBirthDate");
+      bd.max = new Date().toISOString().split("T")[0];
 
-function loadSession(id) {
-  const s = sessions.find(x => x.id === id); if(!s) return;
-  activeSessionId = id; conversation = JSON.parse(JSON.stringify(s.messages));
-  const mEl = document.getElementById("messages"); mEl.innerHTML = "";
-  conversation.forEach((m, i) => mEl.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content)));
-  const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
-  renderHistory();
-}
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session && session.user) {
+        await bootApp(session.user);
+      } else {
+        showAuthScreen();
+      }
 
-const WELCOME_HTML = document.getElementById("emptyState") ? document.getElementById("emptyState").outerHTML : "";
-function newChat() {
-  activeSessionId = null; conversation = [];
-  const mEl = document.getElementById("messages");
-  mEl.innerHTML = WELCOME_HTML;
-}
-
-function deleteSession(id) {
-  sessions = sessions.filter(x => x.id !== id);
-  if (activeSessionId === id) newChat();
-  renderHistory();
-  closeCtxMenu();
-  queuePersist();
-}
-
-function startRename(itemEl, s) {
-  const titleSpan = itemEl.querySelector(".h-title");
-  const input = document.createElement("input");
-  input.className = "h-edit-input";
-  input.value = s.title;
-  titleSpan.style.display = "none";
-  const more = itemEl.querySelector(".h-more"); more.style.display = "none";
-  itemEl.insertAdjacentElement("afterbegin", input);
-  input.focus(); input.select();
-  let done = false;
-  const finish = () => {
-    if (done) return; done = true;
-    s.title = input.value.trim() || s.title;
-    s.updated = Date.now();
-    input.remove(); titleSpan.style.display = ""; more.style.display = "";
-    renderHistory(); queuePersist();
-  };
-  input.onkeydown = (e) => { if (e.key === "Enter") finish(); if (e.key === "Escape") { done = true; input.remove(); titleSpan.style.display = ""; more.style.display = ""; renderHistory(); } };
-  input.onblur = finish;
-}
-
-function closeCtxMenu() {
-  document.getElementById("ctxMenu").classList.remove("open");
-  ctxTargetId = null;
-}
-
-/* ============ MARKDOWN ============ */
-function escapeHtml(str) {
-  return String(str).replace(/[&<>\"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
-}
-function renderMarkdown(raw) {
-  let s = raw.replace(/```(\w*)\n?([\s\S]*?)```/g, (m, lang, code) => {
-    document.getElementById("canvasEditor").value = code.trim();
-    return `<pre><code>${escapeHtml(code.trim())}</code></pre>`;
-  });
-  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
-  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  s = s.replace(/\n/g, "<br>");
-  return s;
-}
-
-/* ============ MESSAGES ============ */
-function userMsgEl(content, i) {
-  const div = document.createElement("div"); div.className = "msg msg-user";
-  div.innerHTML = `<div class="m-avatar">${(currentProfile?.first_name || "U")[0].toUpperCase()}</div><div class="m-body"><div class="m-text">${escapeHtml(content).replace(/\n/g,"<br>")}</div><div class="msg-actions msg-actions-user"><button class="mini-btn" onclick="editMsg(${i})">Edit</button><button class="mini-btn" onclick="regen(${i})">Ulang</button></div></div>`;
-  return div;
-}
-function aiMsgEl(content) {
-  const div = document.createElement("div"); div.className = "msg msg-ai";
-  const c = document.createElement("div"); c.className = "m-text";
-  if (content.startsWith("IMAGE_URL:")) c.innerHTML = `<img src="${escapeHtml(content.replace("IMAGE_URL:",""))}" alt="Generated Image">`;
-  else c.innerHTML = renderMarkdown(content);
-  div.innerHTML = `<div class="m-avatar">CA</div><div class="m-body"></div>`;
-  div.querySelector(".m-body").appendChild(c);
-  const actions = document.createElement("div");
-  actions.className = "msg-actions";
-  actions.innerHTML = `<button class="mini-btn">Salin</button><button class="mini-btn">Buka di Canvas</button>`;
-  actions.querySelector("button:first-child").onclick = () => navigator.clipboard.writeText(content);
-  actions.querySelector("button:last-child").onclick = toggleCanvas;
-  div.querySelector(".m-body").appendChild(actions);
-  return div;
-}
-function rebuildMessages() {
-  const el = document.getElementById("messages"); el.innerHTML = "";
-  conversation.forEach((m, i) => el.appendChild(m.role === "user" ? userMsgEl(m.content, i) : aiMsgEl(m.content)));
-  const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
-}
-
-function editMsg(i) {
-  conversation = conversation.slice(0, i + 1);
-  document.getElementById("promptInput").value = conversation[i].content;
-  rebuildMessages();
-  handleInput(document.getElementById("promptInput"));
-  document.getElementById("promptInput").focus();
-}
-function regen(i) {
-  conversation = conversation.slice(0, i + 1);
-  rebuildMessages();
-  callAssistant();
-}
-
-/* ============ API ============ */
-async function fetchJSON(url, opts) {
-  const res = await fetch(url, opts);
-  if (!res.ok) {
-    let body = "";
-    try { body = await res.text(); } catch (_) {}
-    throw new Error("HTTP " + res.status + (body ? ": " + body.slice(0, 200) : ""));
-  }
-  const text = await res.text();
-  try { return JSON.parse(text); }
-  catch {
-    const lines = text.split("\n").filter(l => l.startsWith("data: "));
-    if (!lines.length) throw new Error("Respon tidak valid");
-    return JSON.parse(lines[lines.length - 1].slice(6).trim());
-  }
-}
-
-async function callAssistant() {
-  busy = true; document.getElementById("sendBtn").disabled = true;
-  const mEl = document.getElementById("messages");
-  const aiDiv = document.createElement("div"); aiDiv.className = "msg msg-ai";
-  const cEl = document.createElement("div"); cEl.className = "m-text";
-  cEl.textContent = "Menjawab...";
-  aiDiv.innerHTML = `<div class="m-avatar">CA</div><div class="m-body"></div>`;
-  aiDiv.querySelector(".m-body").appendChild(cEl);
-  const steps = document.createElement("div"); steps.className = "reasoning-box";
-  steps.innerHTML = "<summary>Proses…</summary><div class='reasoning-steps'></div>";
-  aiDiv.querySelector(".m-body").insertBefore(steps, cEl);
-  const stepEl = steps.querySelector(".reasoning-steps");
-  const chatScroll = document.getElementById("chatScroll"); chatScroll.scrollTop = chatScroll.scrollHeight;
-
-  try {
-    const prompt = conversation[conversation.length - 1].content.toLowerCase();
-    let finalContent = "";
-
-    if (prompt.includes("gambar") || prompt.includes("lukis") || prompt.includes("draw")) {
-      stepEl.innerHTML = "→ Deteksi gambar<br>→ Generate...<br>";
-      const imgRes = await fetchJSON(NINEROUTER_BASE + "/v1/images/generations", {
-        method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-        body: JSON.stringify({ model: "gemini/gemini-3.1-flash-image-preview", prompt, size: "1024x1024" })
+      supabase.auth.onAuthStateChange((event, s) => {
+        if (event === "SIGNED_OUT") {
+          currentUserId = null; sessions = []; conversation = []; activeSessionId = null;
+          showAuthScreen(); showRegister();
+        }
       });
-      if (imgRes.data?.[0]?.url) { finalContent = `IMAGE_URL:${imgRes.data[0].url}`; stepEl.innerHTML += "→ Selesai.<br>"; }
-      else throw new Error(imgRes.error?.message?.includes("429") ? "Kuota gambar penuh (429), coba nanti." : "Gagal membuat gambar.");
-    }
-    else if (document.getElementById("searchToggle").classList.contains("active")) {
-      stepEl.innerHTML = "→ Mencari web...<br>";
-      const sRes = await fetchJSON(NINEROUTER_BASE + "/v1/search", {
-        method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-        body: JSON.stringify({ model: "tavily", query: prompt, max_results: 3 })
-      });
-      const context = (sRes.results || []).map(r => `Sumber: ${r.url}\n${r.snippet || ""}`).join("\n\n");
-      stepEl.innerHTML = `→ ${sRes.results?.length || 0} hasil<br>→ Menjawab...<br>`;
-      const chatMsgs = [{ role: "system", content: "Gunakan konteks web berikut jika relevan:\n" + context }, ...conversation];
-      const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
-        method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-        body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: chatMsgs, stream: false, reasoning_effort: "minimal" })
-      });
-      finalContent = cRes.choices[0].message.content;
-    }
-    else if (prompt.includes("http")) {
-      const url = prompt.match(/https?:\/\/[^\s]+/)?.[0];
-      stepEl.innerHTML = `→ Membaca ${url}<br>`;
-      const fRes = await fetchJSON(NINEROUTER_BASE + "/v1/web/fetch", {
-        method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-        body: JSON.stringify({ model: "jina-reader", url })
-      });
-      stepEl.innerHTML += "→ Menganalisis...<br>";
-      const chatMsgs = [{ role: "system", content: "Konteks dari URL " + url + ":\n" + (fRes.content?.text || "") }, ...conversation];
-      const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
-        method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-        body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: chatMsgs, stream: false, reasoning_effort: "minimal" })
-      });
-      finalContent = cRes.choices[0].message.content;
-    }
-    else {
-      stepEl.innerHTML = "→ Berpikir...<br>";
-      const cRes = await fetchJSON(NINEROUTER_BASE + "/v1/chat/completions", {
-        method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-        body: JSON.stringify({ model: document.getElementById("modelSelect").value, messages: conversation, stream: false, reasoning_effort: "minimal" })
-      });
-      finalContent = cRes.choices[0].message.content;
-    }
 
-    conversation.push({ role: "assistant", content: finalContent });
-    if (finalContent.startsWith("IMAGE_URL:")) cEl.innerHTML = `<img src="${escapeHtml(finalContent.replace("IMAGE_URL:",""))}" alt="Generated Image">`;
-    else cEl.innerHTML = renderMarkdown(finalContent);
-    if (!isTempChat) touchSession();
+      // Date pickers: restrict to valid range
+      const bdi = document.getElementById("regBirthDate");
+      bdi.min = "1920-01-01";
+      bdi.max = new Date().toISOString().split("T")[0];
 
-  } catch (e) {
-    cEl.innerHTML = `<span style="color:var(--error)">Error: ${escapeHtml(e.message)}</span>`;
-  } finally {
-    busy = false; document.getElementById("sendBtn").disabled = false;
-    const sc = document.getElementById("chatScroll"); sc.scrollTop = sc.scrollHeight;
-  }
-}
+      window.addEventListener("resize", syncBackdrop);
+    })();
+  </script>
 
-async function sendMessage() {
-  const input = document.getElementById("promptInput"); const text = input.value.trim(); if(!text || busy) return;
-  const mEl = document.getElementById("messages");
-  const ws = document.getElementById("emptyState");
-  if (ws) ws.remove();
-  input.value = ""; handleInput(input);
-  conversation.push({ role: "user", content: text });
-  mEl.appendChild(userMsgEl(text, conversation.length - 1));
-  touchSession();
-  await callAssistant();
-}
-
-function touchSession() {
-  if (isTempChat || !currentUserId) return;
-  if (!activeSessionId) {
-    const firstUser = conversation.find(m => m.role === "user");
-    activeSessionId = "s" + Date.now().toString(36);
-    sessions.unshift({ id: activeSessionId, title: (firstUser?.content || "Obrolan Baru").slice(0, 40), messages: JSON.parse(JSON.stringify(conversation)), updated: Date.now() });
-  } else {
-    const s = sessions.find(x => x.id === activeSessionId);
-    s.messages = JSON.parse(JSON.stringify(conversation)); s.updated = Date.now();
-  }
-  renderHistory(); queuePersist();
-}
-
-async function loadModels() {
-  const select = document.getElementById("modelSelect");
-  try {
-    const res = await fetch(NINEROUTER_BASE + "/v1/models", { headers: { "Authorization": `Bearer ${NINEROUTER_KEY}` } });
-    const data = await res.json();
-    const combos = (data.data || []).filter(m => m.owned_by === "combo");
-    const list = combos.length ? combos : (data.data || []);
-    select.innerHTML = list.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join("");
-    select.value = "Cosmic-v2.0-Max";
-  } catch(e) {}
-}
-
-/* ============ UI HELPERS ============ */
-function toggleSidebar() {
-  document.getElementById("sidebar").classList.toggle("collapsed");
-  syncBackdrop();
-}
-function syncBackdrop() {
-  const sb = document.getElementById("sidebar");
-  const bd = document.getElementById("backdrop");
-  const open = !sb.classList.contains("collapsed");
-  bd.classList.toggle("show", open && window.innerWidth <= 768);
-  document.getElementById("openSidebarBtn").style.display = open ? "none" : "inline-flex";
-}
-function toggleTheme() { document.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); }
-function toggleCanvas() { document.getElementById("canvasDrawer").classList.toggle("open"); }
-function toggleTempChat() { isTempChat = !isTempChat; document.getElementById("tempChatBtn").classList.toggle("active"); document.getElementById("tempChatBtnMobile").classList.toggle("active"); }
-function toggleSearch() { document.getElementById("searchToggle").classList.toggle("active"); document.getElementById("searchToggleMobile").classList.toggle("active"); }
-function handleInput(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; document.getElementById("sendBtn").classList.toggle("ready", el.value.trim().length > 0); }
-function handleKey(e) { if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
-function useChip(t) { document.getElementById("promptInput").value = t; handleInput(document.getElementById("promptInput")); sendMessage(); }
-function copyCanvas() { navigator.clipboard.writeText(document.getElementById("canvasEditor").value); }
-
-document.addEventListener("click", (e) => { if (!e.target.closest("#ctxMenu")) closeCtxMenu(); });
-document.getElementById("ctxMenu").onclick = (e) => {
-  const act = e.target.dataset.action;
-  if (!act || !ctxTargetId) return;
-  const targetId = ctxTargetId;
-  const s = sessions.find(x => x.id === targetId);
-  if (act === "delete") { deleteSession(targetId); }
-  else if (act === "rename" && s) {
-    closeCtxMenu();
-    const itemEl = document.querySelector(`.history-item[data-id="${targetId}"]`);
-    if (itemEl) startRename(itemEl, s);
-  }
-};
-
-/* ============ INIT ============ */
-(async function init() {
-  const bd = document.getElementById("regBirthDate");
-  bd.max = new Date().toISOString().split("T")[0];
-
-  if (!supabase) {
-    showAlert("Gagal memuat SDK database. Periksa koneksi lalu buka ulang aplikasi.", "err");
-    return;
-  }
-
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session && session.user) {
-    await bootApp(session.user);
-  } else {
-    showAuthScreen();
-  }
-
-  supabase.auth.onAuthStateChange((event, s) => {
-    if (event === "SIGNED_OUT") {
-      currentUserId = null; sessions = []; conversation = []; activeSessionId = null;
-      showAuthScreen(); switchTab("login");
-    }
-  });
-
-  bd.min = "1920-01-01";
-  bd.max = new Date().toISOString().split("T")[0];
-
-  window.addEventListener("resize", syncBackdrop);
-})();
-
-function showAuthScreen() {
-  document.getElementById("authPage").classList.add("active");
-  document.getElementById("appPage").classList.remove("active");
-}
-function showApp() {
-  document.getElementById("authPage").classList.remove("active");
-  document.getElementById("appPage").classList.add("active");
-}
-</script>
 </body>
 </html>
