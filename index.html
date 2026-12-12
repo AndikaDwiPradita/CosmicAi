@@ -397,6 +397,7 @@
           <div class="pw-meter"><div id="pwMeterBar"></div></div>
         </div>
         <button type="submit" class="auth-btn" id="regBtn">Daftar</button>
+        <div id="regErrorFeedback" class="auth-msg show err" style="display:none; margin-top:8px; font-weight:600;"></div>
         <div class="auth-msg" id="regMsg"></div>
         <div class="auth-debug-log" id="regDebugLog">
           <details>
@@ -510,22 +511,73 @@
 
   <div class="ctx-menu" id="ctxMenu"><button data-action="rename">Edit Nama</button><button data-action="delete">Hapus</button></div>
 
-  <!-- Supabase JS SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <!-- Supabase JS SDK - LOCAL FIRST (wajib untuk APK), CDN sebagai fallback -->
+  <script src="supabase.min.js" onerror="window.__supabaseLocalFailed=true"></script>
   <script>
+    // Fallback ke CDN hanya jika file lokal gagal dimuat
+    if (!window.supabase) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');
+    }
+  </script>
+  <script>
+    /* ============ GLOBAL ERROR CAPTURE ============ */
+    // Tangkap error JS secepat mungkin agar user melihat pesan jelas (bukan halaman diam)
+    window.__cosmicErrors = [];
+    window.addEventListener("error", function (ev) {
+      var msg = (ev && ev.message) ? ev.message : "Error tidak diketahui";
+      var src = (ev && ev.filename) ? (" (" + ev.filename + ":" + ev.lineno + ")") : "";
+      window.__cosmicErrors.push(msg + src);
+      try {
+        var box = document.getElementById("regMsg");
+        if (box && box.offsetParent !== null) {
+          box.textContent = "Error aplikasi: " + msg;
+          box.className = "auth-msg show err";
+        }
+      } catch (_) {}
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      var r = ev && ev.reason;
+      var msg = (r && r.message) ? r.message : String(r || "Promise ditolak");
+      window.__cosmicErrors.push("Promise: " + msg);
+      try {
+        var box2 = document.getElementById("regMsg");
+        if (box2 && box2.offsetParent !== null) {
+          box2.textContent = "Error aplikasi: " + msg;
+          box2.className = "auth-msg show err";
+        }
+      } catch (_) {}
+    });
+
     /* ============ CONFIG ============ */
     const NINEROUTER_BASE = "https://9router-production-8dbef2bd.up.railway.app";
     const NINEROUTER_KEY = "sk-ff74c00ccc52a6c7-uwzt0n-9b95e3c1";
     const SUPABASE_URL = "https://zbprqmrojqroisycmwkg.supabase.co";
     const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpicHJxbXJvanFyb2lzeWNtd2tnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyMzEzODUsImV4cCI6MjA5NjgwNzM4NX0.eVsa_FQCzYYdmXAKz9b3zRB1rI0VvxO2uPmmRjrQToA";
 
-    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        storageKey: "cosmic_auth"
+    let supabase = null;
+    let sdkError = null;
+    if (typeof window.supabase === "undefined" || typeof window.supabase.createClient !== "function") {
+      sdkError = "SDK Supabase gagal dimuat. Periksa koneksi internet lalu buka ulang aplikasi.";
+    } else {
+      try {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            storageKey: "cosmic_auth"
+          }
+        });
+      } catch (e) {
+        sdkError = "Gagal membuat koneksi Supabase: " + (e && e.message ? e.message : e);
       }
-    });
+    }
+    if (sdkError) {
+      window.__cosmicErrors.push(sdkError);
+      try {
+        var boot = document.getElementById("regMsg");
+        if (boot) { boot.textContent = sdkError; boot.className = "auth-msg show err"; }
+      } catch (_) {}
+    }
 
     let currentUserId = null;
     let currentProfile = null;
@@ -591,6 +643,13 @@
 
     document.getElementById("registerForm").onsubmit = async (e) => {
       e.preventDefault();
+      document.getElementById("regErrorFeedback").style.display = "none";
+      if (!supabase) {
+        var err = (window.__cosmicErrors && window.__cosmicErrors.length) ? window.__cosmicErrors[window.__cosmicErrors.length-1] : "Koneksi database (Supabase) belum siap.";
+        document.getElementById("regErrorFeedback").textContent = "❌ " + err;
+        document.getElementById("regErrorFeedback").style.display = "block";
+        return;
+      }
       hideMsg("regMsg");
       const btn = document.getElementById("regBtn");
       btn.disabled = true; btn.textContent = "Memproses...";
@@ -655,7 +714,11 @@
           }
         }
       } catch (ex) {
-        showMsg("regMsg", "Kesalahan jaringan: " + ex.message, true);
+        var emsg = ex && ex.message ? ex.message : "Terjadi kesalahan tidak dikenal.";
+        dbg("reg", "CRASH: " + emsg);
+        document.getElementById("regErrorFeedback").textContent = "❌ Kesalahan: " + emsg;
+        document.getElementById("regErrorFeedback").style.display = "block";
+        showMsg("regMsg", "Gagal mendaftar.", true);
       } finally {
         btn.disabled = false; btn.textContent = "Daftar";
       }

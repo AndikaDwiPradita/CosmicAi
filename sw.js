@@ -1,7 +1,8 @@
-const CACHE_NAME = 'cosmic-v2';
+const CACHE_NAME = 'cosmic-v3';
 const urlsToCache = [
   './',
   './index.html',
+  './supabase.min.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
