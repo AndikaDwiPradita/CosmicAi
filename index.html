@@ -365,6 +365,7 @@
 
   <!-- ===== AUTH SCREEN (Register / Login) ===== -->
   <div id="authScreen">
+    <div id="appErrorMsg" class="auth-msg show err" style="display:none;"></div>
     <div class="auth-card">
       <div class="auth-logo">
         <div class="logo-mark">CA</div>
@@ -396,7 +397,16 @@
           <div class="pw-meter"><div id="pwMeterBar"></div></div>
         </div>
         <button type="submit" class="auth-btn" id="regBtn">Daftar</button>
+        <div id="regErrorFeedback" class="auth-msg show err" style="display:none; margin-top:8px; font-weight:600;"></div>
         <div class="auth-msg" id="regMsg"></div>
+        <div class="auth-debug-log" id="regDebugLog">
+          <details>
+            <summary>Log Debug (Salin)</summary>
+            <pre id="regDebugLogContent" style="font-size:11px; white-space: pre-wrap;"></pre>
+            <button onclick="copyLog('regDebugLogContent')">Salin Log</button>
+            <button onclick="clearLog('regDebugLogContent')">Bersihkan</button>
+          </details>
+        </div>
         <div class="auth-alt">Sudah Punya Akun? <a onclick="showLogin()">Silahkan Masuk</a></div>
       </form>
 
@@ -412,6 +422,14 @@
         </div>
         <button type="submit" class="auth-btn" id="loginBtn">Masuk</button>
         <div class="auth-msg" id="loginMsg"></div>
+        <div class="auth-debug-log" id="loginDebugLog">
+          <details>
+            <summary>Log Debug (Salin)</summary>
+            <pre id="loginDebugLogContent" style="font-size:11px; white-space: pre-wrap;"></pre>
+            <button onclick="copyLog('loginDebugLogContent')">Salin Log</button>
+            <button onclick="clearLog('loginDebugLogContent')">Bersihkan</button>
+          </details>
+        </div>
         <div class="auth-alt">Belum Punya Akun? <a onclick="showRegister()">Silahkan Daftar</a></div>
       </form>
 
@@ -502,6 +520,34 @@
     }
   </script>
   <script>
+    /* ============ GLOBAL ERROR CAPTURE ============ */
+    // Tangkap error JS secepat mungkin agar user melihat pesan jelas (bukan halaman diam)
+    window.__cosmicErrors = [];
+    window.addEventListener("error", function (ev) {
+      var msg = (ev && ev.message) ? ev.message : "Error tidak diketahui";
+      var src = (ev && ev.filename) ? (" (" + ev.filename + ":" + ev.lineno + ")") : "";
+      window.__cosmicErrors.push(msg + src);
+      try {
+        var box = document.getElementById("regMsg");
+        if (box && box.offsetParent !== null) {
+          box.textContent = "Error aplikasi: " + msg;
+          box.className = "auth-msg show err";
+        }
+      } catch (_) {}
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      var r = ev && ev.reason;
+      var msg = (r && r.message) ? r.message : String(r || "Promise ditolak");
+      window.__cosmicErrors.push("Promise: " + msg);
+      try {
+        var box2 = document.getElementById("regMsg");
+        if (box2 && box2.offsetParent !== null) {
+          box2.textContent = "Error aplikasi: " + msg;
+          box2.className = "auth-msg show err";
+        }
+      } catch (_) {}
+    });
+
     /* ============ CONFIG ============ */
     const NINEROUTER_BASE = "https://9router-production-8dbef2bd.up.railway.app";
     const NINEROUTER_KEY = "sk-ff74c00ccc52a6c7-uwzt0n-9b95e3c1";
@@ -526,6 +572,7 @@
       }
     }
     if (sdkError) {
+      window.__cosmicErrors.push(sdkError);
       try {
         var boot = document.getElementById("regMsg");
         if (boot) { boot.textContent = sdkError; boot.className = "auth-msg show err"; }
@@ -560,6 +607,15 @@
       document.getElementById("registerForm").classList.add("active");
       hideMsg("loginMsg");
     }
+    function dbg(form, msg) {
+      const id = form === "reg" ? "regDebugLogContent" : "loginDebugLogContent";
+      const el = document.getElementById(id);
+      if (!el) return;
+      const t = new Date().toLocaleTimeString("id-ID") + " - " + msg;
+      el.textContent += "[" + t + "] " + msg + "\n";
+    }
+    function copyLog(id) { navigator.clipboard.writeText(document.getElementById(id).textContent); }
+    function clearLog(id) { document.getElementById(id).textContent = ""; }
     function showMsg(id, text, isErr) {
       const el = document.getElementById(id);
       el.textContent = text;
@@ -587,8 +643,11 @@
 
     document.getElementById("registerForm").onsubmit = async (e) => {
       e.preventDefault();
+      document.getElementById("regErrorFeedback").style.display = "none";
       if (!supabase) {
-        showMsg("regMsg", "Koneksi database (Supabase) belum siap. Periksa koneksi internet dan buka ulang aplikasi.", true);
+        var err = (window.__cosmicErrors && window.__cosmicErrors.length) ? window.__cosmicErrors[window.__cosmicErrors.length-1] : "Koneksi database (Supabase) belum siap.";
+        document.getElementById("regErrorFeedback").textContent = "❌ " + err;
+        document.getElementById("regErrorFeedback").style.display = "block";
         return;
       }
       hideMsg("regMsg");
@@ -617,6 +676,7 @@
           return;
         }
 
+        dbg("reg", "signUp request email=" + email);
         const { data, error } = await supabase.auth.signUp({
           email, password,
           options: {
@@ -624,6 +684,7 @@
           }
         });
 
+        dbg("reg", "signUp response session=" + (!!data.session) + " error=" + (!!error));
 
         if (error) {
           showMsg("regMsg", translateAuthError(error.message), true);
@@ -634,8 +695,10 @@
           showMsg("regMsg", "Berhasil mendaftar. Memuat aplikasi...");
           await bootApp(data.session.user);
         } else {
+          dbg("reg", "no session after signup, trying fallback signInWithPassword");
           try {
             const fb = await supabase.auth.signInWithPassword({ email, password });
+            dbg("reg", "fallback login session=" + (!!fb.data.session));
             if (!fb.error && fb.data.session) {
               showMsg("regMsg", "Berhasil mendaftar dan masuk. Memuat aplikasi...");
               await bootApp(fb.data.session.user);
@@ -652,7 +715,10 @@
         }
       } catch (ex) {
         var emsg = ex && ex.message ? ex.message : "Terjadi kesalahan tidak dikenal.";
-        showMsg("regMsg", "Gagal mendaftar: " + emsg, true);
+        dbg("reg", "CRASH: " + emsg);
+        document.getElementById("regErrorFeedback").textContent = "❌ Kesalahan: " + emsg;
+        document.getElementById("regErrorFeedback").style.display = "block";
+        showMsg("regMsg", "Gagal mendaftar.", true);
       } finally {
         btn.disabled = false; btn.textContent = "Daftar";
       }
@@ -666,7 +732,9 @@
       try {
         const email = document.getElementById("loginEmail").value.trim().toLowerCase();
         const password = document.getElementById("loginPassword").value;
+        dbg("login", "signInWithPassword email=" + email);
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        dbg("login", "signIn response user=" + (!!data.user) + " error=" + (!!error));
         if (error) {
           showMsg("loginMsg", translateAuthError(error.message), true);
           return;
@@ -682,6 +750,7 @@
 
     async function bootApp(user) {
       currentUserId = user.id;
+      dbg("app", "bootApp user=" + user.id);
       try {
         // Load profile
         const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
@@ -709,7 +778,7 @@
       renderHistory();
       newChat();
       showApp();
-
+    }
 
     function translateAuthError(msg) {
       const m = (msg || "").toLowerCase();
