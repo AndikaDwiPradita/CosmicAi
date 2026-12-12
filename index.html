@@ -709,10 +709,7 @@
       renderHistory();
       newChat();
       showApp();
-    } catch (bootErr) {
-      // Try to show app anyway so user isn't stuck on auth screen
-      try { showApp(); } catch (_) {}
-    }
+
 
     function translateAuthError(msg) {
       const m = (msg || "").toLowerCase();
