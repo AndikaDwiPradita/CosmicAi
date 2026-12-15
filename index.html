@@ -696,25 +696,35 @@
 
     async function bootApp(user) {
       currentUserId = user.id;
-      // 1) Load profile + history (pernah gagal = default aman)
+      // Timeout promise
+      const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), ms));
+      
+      // 1) Load profile + history
       try {
-        // Load profile
-        const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+        // Load profile & chats with timeout
+        const dataPromise = (async () => {
+          const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+          const { data: rows } = await supabase.from("chat_sessions")
+            .select("id, title, messages, updated_at")
+            .eq("user_id", user.id)
+            .order("updated_at", { ascending: false });
+          return { profile, rows };
+        })();
+        
+        const { profile, rows } = await Promise.race([dataPromise, timeout(5000)]);
+        
         currentProfile = profile || { first_name: user.email ? user.email.split("@")[0] : "User", last_name: null };
-        // Load chats
-        const { data: rows } = await supabase.from("chat_sessions")
-          .select("id, title, messages, updated_at")
-          .eq("user_id", user.id)
-          .order("updated_at", { ascending: false });
         sessions = (rows || []).map(r => ({
           id: r.id, title: r.title, updated: new Date(r.updated_at).getTime(),
           messages: typeof r.messages === "string" ? JSON.parse(r.messages) : (r.messages || [])
         }));
-      } catch (_) {
+      } catch (e) {
+        console.error("bootApp data load failed:", e);
         sessions = [];
         currentProfile = { first_name: "User" };
       }
-      // 2) UI — tiap langkah aman, tidak boleh menahan transisi ke chat
+      
+      // 2) UI
       try {
         const name = (currentProfile?.first_name || user.email || "User").trim();
         document.getElementById("userName").textContent = name;
@@ -722,12 +732,13 @@
         document.getElementById("userAvatar").textContent = name.slice(0, 2).toUpperCase();
         document.getElementById("greetingTitle").textContent = "Halo, " + name.split(" ")[0] + "!";
       } catch (_) {}
-      // loadModels sudah memiliki try/catch internal; tetap dipanggil tanpa blocking transisi
+      
       loadModels().catch(function () {});
       try {
         renderHistory();
         newChat();
       } catch (_) {}
+      
       showApp();
     }
 
@@ -1094,44 +1105,63 @@
 
     /* ============ INIT ============ */
     (async function init() {
-      // Birth date input: limit to past dates
-      const bd = document.getElementById("regBirthDate");
-      bd.min = "1920-01-01";
-      bd.max = new Date().toISOString().split("T")[0];
+      // 1. Birth date input: limit to past dates (safe check)
+      try {
+        const bd = document.getElementById("regBirthDate");
+        if (bd) {
+          bd.min = "1920-01-01";
+          bd.max = new Date().toISOString().split("T")[0];
+        }
+      } catch (_) {}
 
+      // 2. Try loading session
+      let loggedIn = false;
       try {
         if (supabase) {
-          const { data: { session } } = await supabase.auth.getSession();
-          if (session && session.user) {
+          const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          if (session && session.user && !sessionError) {
             try {
               await bootApp(session.user);
-            } catch (e) {
-              showAuthScreen();
-              showLogin();
-              showMsg("loginMsg", "Sesi ditemukan tapi gagal memuat aplikasi: " + (e && e.message ? e.message : e), true);
+              loggedIn = true;
+            } catch (bootErr) {
+              // bootApp failed, fall back to login
             }
-            hideBootScreen();
-            return;
           }
         }
-      } catch (_) {
-        // gagal cek sesi -> lanjut ke login
+      } catch (_) {}
+
+      // 3. If not logged in, show auth screen & login form
+      if (!loggedIn) {
+        try {
+          const auth = document.getElementById("authScreen");
+          const app = document.getElementById("appScreen");
+          if (auth) auth.style.display = "flex";
+          if (app) app.classList.remove("active");
+          showLogin();
+        } catch (_) {}
       }
 
-      hideBootScreen();
-      showAuthScreen();
-      showLogin();
+      // 4. Always hide boot screen
+      try {
+        const b = document.getElementById("bootScreen");
+        if (b) b.style.display = "none";
+      } catch (_) {}
 
-      if (supabase) {
-        supabase.auth.onAuthStateChange((event, s) => {
-          if (event === "SIGNED_OUT") {
-            currentUserId = null; sessions = []; conversation = []; activeSessionId = null;
-            showAuthScreen(); showLogin();
-          }
-        });
-      }
+      // 5. Auth state listener
+      try {
+        if (supabase) {
+          supabase.auth.onAuthStateChange((event, s) => {
+            if (event === "SIGNED_OUT") {
+              currentUserId = null; sessions = []; conversation = []; activeSessionId = null;
+              showAuthScreen(); showLogin();
+            }
+          });
+        }
+      } catch (_) {}
 
-      window.addEventListener("resize", syncBackdrop);
+      try {
+        window.addEventListener("resize", syncBackdrop);
+      } catch (_) {}
     })();
   </script>
 </body>
