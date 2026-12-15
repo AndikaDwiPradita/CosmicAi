@@ -688,7 +688,7 @@
         showMsg("loginMsg", "Berhasil masuk. Memuat aplikasi...");
         await bootApp(data.user);
       } catch (ex) {
-        showMsg("loginMsg", "Kesalahan jaringan: " + ex.message, true);
+        showMsg("loginMsg", "Gagal masuk: " + (ex && ex.message ? ex.message : ex), true);
       } finally {
         btn.disabled = false; btn.textContent = "Masuk";
       }
@@ -1103,7 +1103,13 @@
         if (supabase) {
           const { data: { session } } = await supabase.auth.getSession();
           if (session && session.user) {
-            await bootApp(session.user);
+            try {
+              await bootApp(session.user);
+            } catch (e) {
+              showAuthScreen();
+              showLogin();
+              showMsg("loginMsg", "Sesi ditemukan tapi gagal memuat aplikasi: " + (e && e.message ? e.message : e), true);
+            }
             hideBootScreen();
             return;
           }
