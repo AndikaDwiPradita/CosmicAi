@@ -59,7 +59,8 @@
     #authScreen {
       position: fixed; inset: 0; z-index: 100;
       background: var(--bg-main);
-      display: flex; align-items: center; justify-content: center;
+      display: none;
+      align-items: center; justify-content: center;
       padding: 20px;
     }
     .auth-card {
@@ -362,6 +363,14 @@
   </style>
 </head>
 <body>
+
+  <!-- ===== BOOT LOADER ===== -->
+  <div id="bootScreen" style="position:fixed;inset:0;z-index:200;background:var(--bg-main);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;">
+    <img src="icons/icon-192.png" alt="Cosmic AI" style="width:72px;height:72px;border-radius:18px;object-fit:cover;">
+    <div style="font-size:18px;font-weight:700;color:var(--text-primary);letter-spacing:-0.01em;">Cosmic AI</div>
+    <div style="width:28px;height:28px;border:2px solid var(--border-strong);border-top-color:var(--text-primary);border-radius:50%;animation:spin .8s linear infinite;"></div>
+  </div>
+  <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 
   <!-- ===== AUTH SCREEN (Register / Login) ===== -->
   <div id="authScreen">
@@ -1155,30 +1164,43 @@ try {
       }
     };
 
+    function hideBootScreen() {
+      const b = document.getElementById("bootScreen");
+      if (b) b.style.display = "none";
+    }
+
     /* ============ INIT ============ */
     (async function init() {
       // Birth date input: limit to past dates
       const bd = document.getElementById("regBirthDate");
+      bd.min = "1920-01-01";
       bd.max = new Date().toISOString().split("T")[0];
 
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session && session.user) {
-        await bootApp(session.user);
-      } else {
-        showAuthScreen();
+      try {
+        if (supabase) {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session && session.user) {
+            await bootApp(session.user);
+            hideBootScreen();
+            return;
+          }
+        }
+      } catch (_) {
+        // gagal cek sesi -> lanjut ke login
       }
 
-      supabase.auth.onAuthStateChange((event, s) => {
-        if (event === "SIGNED_OUT") {
-          currentUserId = null; sessions = []; conversation = []; activeSessionId = null;
-          showAuthScreen(); showRegister();
-        }
-      });
+      hideBootScreen();
+      showAuthScreen();
+      showLogin();
 
-      // Date pickers: restrict to valid range
-      const bdi = document.getElementById("regBirthDate");
-      bdi.min = "1920-01-01";
-      bdi.max = new Date().toISOString().split("T")[0];
+      if (supabase) {
+        supabase.auth.onAuthStateChange((event, s) => {
+          if (event === "SIGNED_OUT") {
+            currentUserId = null; sessions = []; conversation = []; activeSessionId = null;
+            showAuthScreen(); showLogin();
+          }
+        });
+      }
 
       window.addEventListener("resize", syncBackdrop);
     })();
