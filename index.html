@@ -407,16 +407,7 @@
           <div class="pw-meter"><div id="pwMeterBar"></div></div>
         </div>
         <button type="submit" class="auth-btn" id="regBtn">Daftar</button>
-        <div id="regMsg" class="auth-msg show err" style="display:none; margin-top:8px; font-weight:600;"></div>
         <div class="auth-msg" id="regMsg"></div>
-        <div class="auth-debug-log" id="regDebugLog">
-          <details>
-            <summary>Log Debug (Salin)</summary>
-            <pre id="regDebugLogContent" style="font-size:11px; white-space: pre-wrap;"></pre>
-            <button onclick="copyLog('regDebugLogContent')">Salin Log</button>
-            <button onclick="clearLog('regDebugLogContent')">Bersihkan</button>
-          </details>
-        </div>
         <div class="auth-alt">Sudah Punya Akun? <a onclick="showLogin()">Silahkan Masuk</a></div>
       </form>
 
@@ -432,14 +423,6 @@
         </div>
         <button type="submit" class="auth-btn" id="loginBtn">Masuk</button>
         <div class="auth-msg" id="loginMsg"></div>
-        <div class="auth-debug-log" id="loginDebugLog">
-          <details>
-            <summary>Log Debug (Salin)</summary>
-            <pre id="loginDebugLogContent" style="font-size:11px; white-space: pre-wrap;"></pre>
-            <button onclick="copyLog('loginDebugLogContent')">Salin Log</button>
-            <button onclick="clearLog('loginDebugLogContent')">Bersihkan</button>
-          </details>
-        </div>
         <div class="auth-alt">Belum Punya Akun? <a onclick="showRegister()">Silahkan Daftar</a></div>
       </form>
 
@@ -530,34 +513,6 @@
     }
   </script>
   <script>
-    /* ============ GLOBAL ERROR CAPTURE ============ */
-    // Tangkap error JS secepat mungkin agar user melihat pesan jelas (bukan halaman diam)
-    undefined = [];
-    window.addEventListener("error", function (ev) {
-      var msg = (ev && ev.message) ? ev.message : "Error tidak diketahui";
-      var src = (ev && ev.filename) ? (" (" + ev.filename + ":" + ev.lineno + ")") : "";
-      undefined.push(msg + src);
-      try {
-        var box = document.getElementById("regMsg");
-        if (box && box.offsetParent !== null) {
-          box.textContent = "Error aplikasi: " + msg;
-          box.className = "auth-msg show err";
-        }
-      } catch (_) {}
-    });
-    window.addEventListener("unhandledrejection", function (ev) {
-      var r = ev && ev.reason;
-      var msg = (r && r.message) ? r.message : String(r || "Promise ditolak");
-      undefined.push("Promise: " + msg);
-      try {
-        var box2 = document.getElementById("regMsg");
-        if (box2 && box2.offsetParent !== null) {
-          box2.textContent = "Error aplikasi: " + msg;
-          box2.className = "auth-msg show err";
-        }
-      } catch (_) {}
-    });
-
     /* ============ CONFIG ============ */
     const NINEROUTER_BASE = "https://9router-production-8dbef2bd.up.railway.app";
     const NINEROUTER_KEY = "sk-ff74c00ccc52a6c7-uwzt0n-9b95e3c1";
@@ -582,10 +537,9 @@
       }
     }
     if (sdkError) {
-      undefined.push(sdkError);
       try {
         var boot = document.getElementById("regMsg");
-        if (boot) { boot.textContent = sdkError; boot.className = "auth-msg show err"; }
+        if (boot) { boot.textContent = sdkError; boot.className = "auth-msg show err"; boot.style.display = "block"; }
       } catch (_) {}
     }
 
@@ -617,15 +571,6 @@
       document.getElementById("registerForm").classList.add("active");
       
     }
-    function dbg(form, msg) {
-      const id = form === "reg" ? "regDebugLogContent" : "loginDebugLogContent";
-      const el = document.getElementById(id);
-      if (!el) return;
-      const t = new Date().toLocaleTimeString("id-ID") + " - " + msg;
-      el.textContent += "[" + t + "] " + msg + "\n";
-    }
-    function copyLog(id) { navigator.clipboard.writeText(document.getElementById(id).textContent); }
-    function clearLog(id) { document.getElementById(id).textContent = ""; }
     function showMsg(id, text, isErr) {
       const el = document.getElementById(id);
       el.textContent = text;
@@ -653,14 +598,11 @@
 
     document.getElementById("registerForm").onsubmit = async (e) => {
       e.preventDefault();
-      document.getElementById("regMsg").style.display = "none";
+      hideMsg("regMsg");
       if (!supabase) {
-        var err = (undefined && undefined.length) ? undefined[undefined.length-1] : "Koneksi database (Supabase) belum siap.";
-        document.getElementById("regMsg").textContent = "❌ " + err;
-        document.getElementById("regMsg").style.display = "block";
+        showMsg("regMsg", sdkError || "Koneksi database (Supabase) belum siap.", true);
         return;
       }
-      hideMsg("regMsg");
       const btn = document.getElementById("regBtn");
       btn.disabled = true; btn.textContent = "Memproses...";
       try {
@@ -675,7 +617,7 @@
           showMsg("regMsg", "Lengkapi semua data. Password minimal 8 karakter.", true);
           return;
         }
-        // Simple age sanity (>= 10, <= 100)
+        // Simple age sanity (>= 10, <= 120)
         const bd = new Date(birthDate);
         const now = new Date();
         let age = now.getFullYear() - bd.getFullYear();
@@ -686,15 +628,12 @@
           return;
         }
 
-        dbg("reg", "signUp request email=" + email);
         const { data, error } = await supabase.auth.signUp({
           email, password,
           options: {
             data: { first_name: firstName, last_name: lastName || null, birth_date: birthDate },
           }
         });
-
-        dbg("reg", "signUp response session=" + (!!data.session) + " error=" + (!!error));
 
         if (error) {
           showMsg("regMsg", translateAuthError(error.message), true);
@@ -705,9 +644,8 @@
           showMsg("regMsg", "Berhasil mendaftar. Memuat aplikasi...");
           await bootApp(data.session.user);
         } else {
-try {
+          try {
             const fb = await supabase.auth.signInWithPassword({ email, password });
-            dbg("reg", "fallback login session=" + (!!fb.data.session));
             if (!fb.error && fb.data.session) {
               showMsg("regMsg", "Berhasil mendaftar dan masuk. Memuat aplikasi...");
               await bootApp(fb.data.session.user);
@@ -717,17 +655,14 @@ try {
               document.getElementById("loginForm").classList.add("active");
             }
           } catch (fbe) {
-            showMsg("regMsg", "Akun dibuat. Login gagal: " + fbe.message);
+            showMsg("regMsg", "Akun dibuat. Login gagal: " + (fbe && fbe.message ? fbe.message : fbe), true);
             document.getElementById("registerForm").classList.remove("active");
             document.getElementById("loginForm").classList.add("active");
           }
         }
       } catch (ex) {
         var emsg = ex && ex.message ? ex.message : "Terjadi kesalahan tidak dikenal.";
-        dbg("reg", "CRASH: " + emsg);
-        document.getElementById("regMsg").textContent = "❌ Kesalahan: " + emsg;
-        document.getElementById("regMsg").style.display = "block";
-        showMsg("regMsg", "Gagal mendaftar.", true);
+        showMsg("regMsg", "Gagal mendaftar: " + emsg, true);
       } finally {
         btn.disabled = false; btn.textContent = "Daftar";
       }
@@ -735,15 +670,17 @@ try {
 
     document.getElementById("loginForm").onsubmit = async (e) => {
       e.preventDefault();
-      
+      hideMsg("loginMsg");
+      if (!supabase) {
+        showMsg("loginMsg", sdkError || "Koneksi database (Supabase) belum siap.", true);
+        return;
+      }
       const btn = document.getElementById("loginBtn");
       btn.disabled = true; btn.textContent = "Memproses...";
       try {
         const email = document.getElementById("loginEmail").value.trim().toLowerCase();
         const password = document.getElementById("loginPassword").value;
-        dbg("login", "signInWithPassword email=" + email);
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        dbg("login", "signIn response user=" + (!!data.user) + " error=" + (!!error));
         if (error) {
           showMsg("loginMsg", translateAuthError(error.message), true);
           return;
@@ -759,11 +696,11 @@ try {
 
     async function bootApp(user) {
       currentUserId = user.id;
-      dbg("app", "bootApp user=" + user.id);
+      // 1) Load profile + history (pernah gagal = default aman)
       try {
         // Load profile
         const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-        currentProfile = profile || { first_name: "User", last_name: null };
+        currentProfile = profile || { first_name: user.email ? user.email.split("@")[0] : "User", last_name: null };
         // Load chats
         const { data: rows } = await supabase.from("chat_sessions")
           .select("id, title, messages, updated_at")
@@ -777,15 +714,20 @@ try {
         sessions = [];
         currentProfile = { first_name: "User" };
       }
-      // UI
-      const name = (currentProfile?.first_name || user.email || "User").trim();
-      document.getElementById("userName").textContent = name;
-      document.getElementById("userEmail").textContent = user.email;
-      document.getElementById("userAvatar").textContent = name.slice(0, 2).toUpperCase();
-      document.getElementById("greetingTitle").textContent = "Halo, " + name.split(" ")[0] + "!";
-      await loadModels();
-      renderHistory();
-      newChat();
+      // 2) UI — tiap langkah aman, tidak boleh menahan transisi ke chat
+      try {
+        const name = (currentProfile?.first_name || user.email || "User").trim();
+        document.getElementById("userName").textContent = name;
+        document.getElementById("userEmail").textContent = user.email;
+        document.getElementById("userAvatar").textContent = name.slice(0, 2).toUpperCase();
+        document.getElementById("greetingTitle").textContent = "Halo, " + name.split(" ")[0] + "!";
+      } catch (_) {}
+      // loadModels sudah memiliki try/catch internal; tetap dipanggil tanpa blocking transisi
+      loadModels().catch(function () {});
+      try {
+        renderHistory();
+        newChat();
+      } catch (_) {}
       showApp();
     }
 

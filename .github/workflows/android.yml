@@ -41,20 +41,52 @@ jobs:
           python3 - <<'PY'
           from PIL import Image
           import os
+
           src = Image.open('icon.png').convert('RGBA')
+          res = 'android/app/src/main/res'
+
+          # 1) Legacy launcher icons (full icon on white bg)
           sizes = {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
           for density, s in sizes.items():
-              folder = f'android/app/src/main/res/mipmap-{density}'
+              folder = f'{res}/mipmap-{density}'
               os.makedirs(folder, exist_ok=True)
-              img = src.resize((s, s), Image.LANCZOS)
-              img.save(f'{folder}/ic_launcher.png')
-              img.save(f'{folder}/ic_launcher_round.png')
-              fg_size = int(s * 1.333)
-              fg = Image.new('RGBA', (fg_size, fg_size), (0,0,0,0))
-              inner = src.resize((int(fg_size*0.62), int(fg_size*0.62)), Image.LANCZOS)
-              fg.paste(inner, ((fg_size-inner.width)//2, (fg_size-inner.height)//2))
+              canvas = Image.new('RGBA', (s, s), (255, 255, 255, 255))
+              icon = src.resize((s, s), Image.LANCZOS)
+              canvas.paste(icon, (0, 0), icon)
+              canvas.save(f'{folder}/ic_launcher.png')
+              canvas.save(f'{folder}/ic_launcher_round.png')
+
+              # Adaptive foreground: 108dp canvas, icon centered in safe zone
+              fg_size = int(s * 108 / 48)
+              fg = Image.new('RGBA', (fg_size, fg_size), (0, 0, 0, 0))
+              inner = src.resize((int(fg_size * 0.70), int(fg_size * 0.70)), Image.LANCZOS)
+              pos = ((fg_size - inner.size[0]) // 2, (fg_size - inner.size[1]) // 2)
+              fg.paste(inner, pos, inner)
               fg.save(f'{folder}/ic_launcher_foreground.png')
-          print('launcher icons generated')
+
+              # Also write density-specific drawable foregrounds (fallback)
+              dfolder = f'{res}/drawable-{density}'
+              os.makedirs(dfolder, exist_ok=True)
+              fg.save(f'{dfolder}/ic_launcher_foreground.png')
+
+          # 2) Adaptive background: white (override Capacitor blue grid)
+          drawable_dir = f'{res}/drawable'
+          os.makedirs(drawable_dir, exist_ok=True)
+          with open(f'{drawable_dir}/ic_launcher_background.xml', 'w') as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n'
+                      '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+                      '    <solid android:color="#FFFFFF"/>\n'
+                      '</shape>\n')
+
+          # 3) Adaptive foreground: point vector-anydpi to our PNG
+          v24_dir = f'{res}/drawable-anydpi-v24'
+          os.makedirs(v24_dir, exist_ok=True)
+          with open(f'{v24_dir}/ic_launcher_foreground.xml', 'w') as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n'
+                      '<bitmap xmlns:android="http://schemas.android.com/apk/res/android"\n'
+                      '    android:src="@mipmap/ic_launcher_foreground"\n'
+                      '    android:gravity="center" />\n')
+          print('launcher icons generated from icon.png')
           PY
 
       - name: Capacitor sync
