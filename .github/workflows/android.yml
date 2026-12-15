@@ -34,7 +34,31 @@ jobs:
       - name: Add Android platform (Capacitor)
         run: |
           npx cap add android
-          npx cap sync android
+
+      - name: Generate launcher icons from icon.png
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          src = Image.open('icon.png').convert('RGBA')
+          sizes = {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
+          for density, s in sizes.items():
+              folder = f'android/app/src/main/res/mipmap-{density}'
+              os.makedirs(folder, exist_ok=True)
+              img = src.resize((s, s), Image.LANCZOS)
+              img.save(f'{folder}/ic_launcher.png')
+              img.save(f'{folder}/ic_launcher_round.png')
+              fg_size = int(s * 1.333)
+              fg = Image.new('RGBA', (fg_size, fg_size), (0,0,0,0))
+              inner = src.resize((int(fg_size*0.62), int(fg_size*0.62)), Image.LANCZOS)
+              fg.paste(inner, ((fg_size-inner.width)//2, (fg_size-inner.height)//2))
+              fg.save(f'{folder}/ic_launcher_foreground.png')
+          print('launcher icons generated')
+          PY
+
+      - name: Capacitor sync
+        run: npx cap sync android
 
       - name: Build Debug APK
         working-directory: android

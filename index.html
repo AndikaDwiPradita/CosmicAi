@@ -7,6 +7,7 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#212121" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <style>
     :root {
@@ -447,23 +448,7 @@
         Password di-hash (PBKDF2) — tidak pernah disimpan dalam bentuk polos.
       </div>
 
-<div style="margin-top: 20px; padding: 15px; background: var(--bg-surface); border-radius: 10px; border: 1px solid var(--border);">
-        <h3 style="margin-bottom: 10px; color: var(--error);">⚠️ Fitur Gambar Tidak Tersedia</h3>
-        <p style="margin: 0; color: var(--text-secondary); font-weight: 600;">
-          Mohon Maaf Model Cosmic v2.0 Max Ini Tidak Bisa Di Gunakan Untuk Membuat Gambar, Karena Model Ini Belum Mendukung Pembuatan Gambar.
-        </p>
-        <div style="margin-top: 12px;">
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><b>Fitur yang tidak tersedia pada model ini:</b></p>
-          <ul style="font-size: 12px; margin: 4px 0; padding-left: 20px; color: var(--text-muted); line-height: 1.6;">
-            <li>Pembuatan gambar / Image Generation</li>
-            <li>Model Combo untuk generate gambar</li>
-          </ul>
-        </div>
-        <p style="font-size: 11px; margin: 12px 0 0; color: var(--text-muted); font-style: italic;">
-          Silakan gunakan fitur <b>Cari Berita</b> atau <b>Ringkas Link</b> di bawah untuk konten teks.
-        </p>
-      </div>
-    </div>
+
   </div>
 
   <!-- ===== MAIN APP ===== -->
@@ -1033,14 +1018,10 @@ try {
         const prompt = conversation[conversation.length - 1].content.toLowerCase();
         let finalContent = "";
 
-        if (prompt.includes("gambar") || prompt.includes("lukis") || prompt.includes("draw")) {
-          stepEl.innerHTML = "→ Deteksi gambar<br>→ Generate...<br>";
-          const imgRes = await fetchJSON(NINEROUTER_BASE + "/v1/images/generations", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${NINEROUTER_KEY}` },
-            body: JSON.stringify({ model: "gemini/gemini-3.1-flash-image-preview", prompt, size: "1024x1024" })
-          });
-          if (imgRes.data?.[0]?.url) { finalContent = `IMAGE_URL:${imgRes.data[0].url}`; stepEl.innerHTML += "→ Selesai.<br>"; }
-          else throw new Error(imgRes.error?.message?.includes("429") ? "Kuota gambar penuh (429), coba nanti." : "Gagal membuat gambar.");
+        if (prompt.includes("gambar") || prompt.includes("lukis") || prompt.includes("draw") || prompt.includes("image") || prompt.includes("foto") || prompt.includes("ilustrasi") || prompt.includes("sketsa")) {
+          stepEl.innerHTML = "→ Memeriksa kemampuan model...<br>";
+          finalContent = "Mohon Maaf Model Cosmic v2.0 Max Ini Tidak Bisa Di Gunakan Untuk Membuat Gambar, Karena Model Ini Belum Mendukung Pembuatan Gambar.\n\nFitur yang saat ini belum tersedia di model ini:\n- Pembuatan gambar / Image Generation\n- Pembuatan video\n- Pengenalan suara (audio/speech-to-text)\n- Pembuatan suara (text-to-speech)\n- Akses file lokal di perangkat\n\nGunakan fitur yang tersedia: obrolan teks, pencarian web (tombol Cari), dan ringkas isi link.";
+          stepEl.innerHTML += "→ Selesai.<br>";
         }
         else if (document.getElementById("searchToggle").classList.contains("active")) {
           stepEl.innerHTML = "→ Mencari web...<br>";
