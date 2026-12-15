@@ -105,17 +105,22 @@ jobs:
           mkdir -p "$HOME/.gradle"
           cat > "$HOME/.gradle/init.gradle" << 'GRADLE'
           allprojects {
+            buildscript {
+              repositories {
+                maven { url 'https://maven.aliyun.com/repository/central' }
+                maven { url 'https://maven.aliyun.com/repository/google' }
+                maven { url 'https://maven.aliyun.com/repository/public' }
+              }
+            }
             repositories {
-              maven { url 'https://maven.aliyun.com/repository/public' }
+              maven { url 'https://maven.aliyun.com/repository/central' }
               maven { url 'https://maven.aliyun.com/repository/google' }
-              maven { url 'https://repo1.maven.org/maven2' }
-              maven { url 'https://repo.maven.apache.org/maven2' }
-              google()
-              mavenCentral()
+              maven { url 'https://maven.aliyun.com/repository/public' }
+              maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
             }
           }
           GRADLE
-          echo 'Gradle init script configured with mirrors'
+          echo 'Gradle init script configured with aliyun mirrors (project + buildscript)'
 
       - name: Build Debug APK
         working-directory: android
