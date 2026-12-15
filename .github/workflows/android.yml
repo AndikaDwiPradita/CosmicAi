@@ -92,21 +92,33 @@ jobs:
       - name: Capacitor sync
         run: npx cap sync android
 
+      - name: Configure Gradle mirrors
+        run: |
+          cat >> android/gradle.properties << 'EOF'
+          systemProp.org.gradle.daemon=false
+          org.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8
+          systemProp.http.connectionTimeout=60000
+          systemProp.http.socketTimeout=60000
+          systemProp.org.gradle.internal.http.connectionTimeout=60000
+          systemProp.org.gradle.internal.http.socketTimeout=60000
+          EOF
+          echo 'repositories { maven { url "https://maven.aliyun.com/repository/public" } maven { url "https://maven.aliyun.com/repository/google" } maven { url "https://repo1.maven.org/maven2" } mavenCentral() google() }' >> android/build.gradle 2>/dev/null || true
+
       - name: Build Debug APK
         working-directory: android
         run: |
           set -e
-          for i in 1 2 3 4 5; do
-            if ./gradlew assembleDebug --no-daemon -q; then
+          for i in 1 2 3 4 5 6 7 8; do
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then
               echo "Gradle build succeeded on attempt $i"
               break
             fi
-            if [ $i -eq 5 ]; then
+            if [ $i -eq 8 ]; then
               echo "Gradle build failed after $i attempts"
               exit 1
             fi
-            echo "Gradle failed (attempt $i), retrying in $((i*15)) seconds..."
-            sleep $((i*15))
+            echo "Gradle failed (attempt $i), retrying in $((i*20)) seconds..."
+            sleep $((i*20))
           done
 
       - name: Upload APK artifact
