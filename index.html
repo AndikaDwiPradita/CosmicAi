@@ -374,7 +374,7 @@
       </div>
 
       <!-- Register -->
-      <form class="auth-form active" id="registerForm" autocomplete="off">
+      <form class="auth-form" id="registerForm" autocomplete="off">
         <div class="field">
           <label>Nama Depan *</label>
           <input type="text" id="regFirstName" required minlength="1" maxlength="100" placeholder="Andika" />
@@ -397,7 +397,7 @@
           <div class="pw-meter"><div id="pwMeterBar"></div></div>
         </div>
         <button type="submit" class="auth-btn" id="regBtn">Daftar</button>
-        <div id="regErrorFeedback" class="auth-msg show err" style="display:none; margin-top:8px; font-weight:600;"></div>
+        <div id="regMsg" class="auth-msg show err" style="display:none; margin-top:8px; font-weight:600;"></div>
         <div class="auth-msg" id="regMsg"></div>
         <div class="auth-debug-log" id="regDebugLog">
           <details>
@@ -411,7 +411,7 @@
       </form>
 
       <!-- Login -->
-      <form class="auth-form" id="loginForm" autocomplete="off">
+      <form class="auth-form active" id="loginForm" autocomplete="off">
         <div class="field">
           <label>Email *</label>
           <input type="email" id="loginEmail" required placeholder="anda@email.com" />
@@ -538,11 +538,11 @@
   <script>
     /* ============ GLOBAL ERROR CAPTURE ============ */
     // Tangkap error JS secepat mungkin agar user melihat pesan jelas (bukan halaman diam)
-    window.__cosmicErrors = [];
+    undefined = [];
     window.addEventListener("error", function (ev) {
       var msg = (ev && ev.message) ? ev.message : "Error tidak diketahui";
       var src = (ev && ev.filename) ? (" (" + ev.filename + ":" + ev.lineno + ")") : "";
-      window.__cosmicErrors.push(msg + src);
+      undefined.push(msg + src);
       try {
         var box = document.getElementById("regMsg");
         if (box && box.offsetParent !== null) {
@@ -554,7 +554,7 @@
     window.addEventListener("unhandledrejection", function (ev) {
       var r = ev && ev.reason;
       var msg = (r && r.message) ? r.message : String(r || "Promise ditolak");
-      window.__cosmicErrors.push("Promise: " + msg);
+      undefined.push("Promise: " + msg);
       try {
         var box2 = document.getElementById("regMsg");
         if (box2 && box2.offsetParent !== null) {
@@ -588,7 +588,7 @@
       }
     }
     if (sdkError) {
-      window.__cosmicErrors.push(sdkError);
+      undefined.push(sdkError);
       try {
         var boot = document.getElementById("regMsg");
         if (boot) { boot.textContent = sdkError; boot.className = "auth-msg show err"; }
@@ -621,7 +621,7 @@
     function showRegister() {
       document.getElementById("loginForm").classList.remove("active");
       document.getElementById("registerForm").classList.add("active");
-      hideMsg("loginMsg");
+      
     }
     function dbg(form, msg) {
       const id = form === "reg" ? "regDebugLogContent" : "loginDebugLogContent";
@@ -659,11 +659,11 @@
 
     document.getElementById("registerForm").onsubmit = async (e) => {
       e.preventDefault();
-      document.getElementById("regErrorFeedback").style.display = "none";
+      document.getElementById("regMsg").style.display = "none";
       if (!supabase) {
-        var err = (window.__cosmicErrors && window.__cosmicErrors.length) ? window.__cosmicErrors[window.__cosmicErrors.length-1] : "Koneksi database (Supabase) belum siap.";
-        document.getElementById("regErrorFeedback").textContent = "❌ " + err;
-        document.getElementById("regErrorFeedback").style.display = "block";
+        var err = (undefined && undefined.length) ? undefined[undefined.length-1] : "Koneksi database (Supabase) belum siap.";
+        document.getElementById("regMsg").textContent = "❌ " + err;
+        document.getElementById("regMsg").style.display = "block";
         return;
       }
       hideMsg("regMsg");
@@ -711,8 +711,7 @@
           showMsg("regMsg", "Berhasil mendaftar. Memuat aplikasi...");
           await bootApp(data.session.user);
         } else {
-          dbg("reg", "no session after signup, trying fallback signInWithPassword");
-          try {
+try {
             const fb = await supabase.auth.signInWithPassword({ email, password });
             dbg("reg", "fallback login session=" + (!!fb.data.session));
             if (!fb.error && fb.data.session) {
@@ -732,8 +731,8 @@
       } catch (ex) {
         var emsg = ex && ex.message ? ex.message : "Terjadi kesalahan tidak dikenal.";
         dbg("reg", "CRASH: " + emsg);
-        document.getElementById("regErrorFeedback").textContent = "❌ Kesalahan: " + emsg;
-        document.getElementById("regErrorFeedback").style.display = "block";
+        document.getElementById("regMsg").textContent = "❌ Kesalahan: " + emsg;
+        document.getElementById("regMsg").style.display = "block";
         showMsg("regMsg", "Gagal mendaftar.", true);
       } finally {
         btn.disabled = false; btn.textContent = "Daftar";
@@ -742,7 +741,7 @@
 
     document.getElementById("loginForm").onsubmit = async (e) => {
       e.preventDefault();
-      hideMsg("loginMsg");
+      
       const btn = document.getElementById("loginBtn");
       btn.disabled = true; btn.textContent = "Memproses...";
       try {
@@ -815,7 +814,7 @@
       activeSessionId = null;
       conversation = [];
       showAuthScreen();
-      showRegister();
+      showLogin();
     }
 
     /* ============ SESSION PERSISTENCE (Supabase) ============ */
