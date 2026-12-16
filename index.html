@@ -628,12 +628,13 @@
           return;
         }
 
-        const { data, error } = await supabase.auth.signUp({
+        const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("Koneksi timeout. Periksa internet Anda.")), ms))]);
+        const { data, error } = await withTimeout(supabase.auth.signUp({
           email, password,
           options: {
             data: { first_name: firstName, last_name: lastName || null, birth_date: birthDate },
           }
-        });
+        }), 15000);
 
         if (error) {
           showMsg("regMsg", translateAuthError(error.message), true);
@@ -642,7 +643,12 @@
         if (data.session) {
           // Auto login (email confirmations disabled)
           showMsg("regMsg", "Berhasil mendaftar. Memuat aplikasi...");
-          await bootApp(data.session.user);
+          try {
+            await bootApp(data.session.user);
+          } catch (bootErr) {
+            console.error("bootApp failed after register:", bootErr);
+            try { showApp(); } catch (_) {}
+          }
         } else {
           try {
             const fb = await supabase.auth.signInWithPassword({ email, password });
@@ -680,13 +686,21 @@
       try {
         const email = document.getElementById("loginEmail").value.trim().toLowerCase();
         const password = document.getElementById("loginPassword").value;
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("Koneksi timeout. Periksa internet Anda.")), ms))]);
+        const { data, error } = await withTimeout(supabase.auth.signInWithPassword({ email, password }), 15000);
         if (error) {
           showMsg("loginMsg", translateAuthError(error.message), true);
           return;
         }
         showMsg("loginMsg", "Berhasil masuk. Memuat aplikasi...");
-        await bootApp(data.user);
+        const user = data && (data.user || (data.session && data.session.user));
+        if (!user) throw new Error("Login berhasil tapi data user tidak ditemukan.");
+        try {
+          await bootApp(user);
+        } catch (bootErr) {
+          console.error("bootApp failed after login:", bootErr);
+          try { showApp(); } catch (_) {}
+        }
       } catch (ex) {
         showMsg("loginMsg", "Gagal masuk: " + (ex && ex.message ? ex.message : ex), true);
       } finally {
@@ -739,7 +753,16 @@
         newChat();
       } catch (_) {}
       
-      showApp();
+      // CRITICAL: Always show app screen - wrap in try/catch so any error in showApp
+      // still leaves the app screen visible (display changes happen first in showApp)
+      try { showApp(); } catch (e) { 
+        console.error("showApp failed:", e);
+        // Last resort: manually switch screens
+        try {
+          document.getElementById("authScreen").style.display = "none";
+          document.getElementById("appScreen").classList.add("active");
+        } catch (_) {}
+      }
     }
 
     function translateAuthError(msg) {
@@ -1105,6 +1128,12 @@
 
     /* ============ INIT ============ */
     (async function init() {
+      // Helper: wrap any promise with a timeout
+      const withTimeout = (promise, ms, label) => Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error((label || "Operasi") + " timeout setelah " + ms + "ms")), ms))
+      ]);
+
       // 1. Birth date input: limit to past dates (safe check)
       try {
         const bd = document.getElementById("regBirthDate");
@@ -1114,40 +1143,54 @@
         }
       } catch (_) {}
 
-      // 2. Try loading session
+      // 2. Try loading session (with hard timeout so boot never hangs)
       let loggedIn = false;
       try {
         if (supabase) {
-          const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          const sessionResult = await withTimeout(supabase.auth.getSession(), 6000, "Cek sesi");
+          const session = sessionResult && sessionResult.data ? sessionResult.data.session : null;
+          const sessionError = sessionResult ? sessionResult.error : null;
           if (session && session.user && !sessionError) {
             try {
-              await bootApp(session.user);
+              await withTimeout(bootApp(session.user), 12000, "Memuat aplikasi");
               loggedIn = true;
             } catch (bootErr) {
-              // bootApp failed, fall back to login
+              console.warn("Boot with session failed, falling back to login:", bootErr);
             }
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        console.warn("Session check failed:", e);
+      }
 
       // 3. If not logged in, show auth screen & login form
       if (!loggedIn) {
         try {
-          const auth = document.getElementById("authScreen");
-          const app = document.getElementById("appScreen");
-          if (auth) auth.style.display = "flex";
-          if (app) app.classList.remove("active");
+          showAuthScreen();
           showLogin();
-        } catch (_) {}
+        } catch (_) {
+          try {
+            const auth = document.getElementById("authScreen");
+            const app = document.getElementById("appScreen");
+            if (auth) auth.style.display = "flex";
+            if (app) app.classList.remove("active");
+          } catch (__) {}
+        }
       }
 
       // 4. Always hide boot screen
+      try { hideBootScreen(); } catch (_) {
+        try { const b = document.getElementById("bootScreen"); if (b) b.style.display = "none"; } catch (__) {}
+      }
+
+      // 5. Show SDK error banner so user sees the reason (if any)
       try {
-        const b = document.getElementById("bootScreen");
-        if (b) b.style.display = "none";
+        if (sdkError) {
+          showMsg("loginMsg", sdkError, true);
+        }
       } catch (_) {}
 
-      // 5. Auth state listener
+      // 6. Auth state listener
       try {
         if (supabase) {
           supabase.auth.onAuthStateChange((event, s) => {
@@ -1159,9 +1202,7 @@
         }
       } catch (_) {}
 
-      try {
-        window.addEventListener("resize", syncBackdrop);
-      } catch (_) {}
+      try { window.addEventListener("resize", syncBackdrop); } catch (_) {}
     })();
   </script>
 </body>
