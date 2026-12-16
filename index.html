@@ -145,7 +145,7 @@
     .pw-meter div { height: 100%; width: 0; background: var(--text-muted); transition: width .2s, background .2s; }
 
     /* ===== APP LAYOUT ===== */
-    #appScreen { display: none; height: 100dvh; flex-direction: row; }
+    #appScreen { display: none; height: 100vh; height: 100dvh; flex-direction: row; }
     #appScreen.active { display: flex; }
 
     .sidebar {
@@ -221,11 +221,12 @@
 
     .backdrop {
       position: fixed; inset: 0; z-index: 25;
-      background: rgba(0,0,0,.35);
+      background: rgba(0,0,0,.5);
       opacity: 0; pointer-events: none;
       transition: opacity 0.2s ease;
+      display: none;
     }
-    .backdrop.show { opacity: 1; pointer-events: auto; }
+    .backdrop.show { opacity: 1; pointer-events: auto; display: block; }
 
     .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
     .topbar {
