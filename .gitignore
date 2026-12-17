@@ -1,8 +1,11 @@
-node_modules
-dist
-android
+/target
+/dist
+/node_modules
+/src-tauri/target
+/src-tauri/gen
+/src-tauri/android/.gradle
+/src-tauri/android/local.properties
 *.apk
-*.capacitor.*
-# Token for auto-pull APK script (do not commit)
-scripts/.gh_token
-scripts/.last_pull_run
+*.aab
+.env
+.DS_Store

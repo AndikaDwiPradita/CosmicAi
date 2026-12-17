@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101010">
+  <meta name="description" content="Cosmic Ai — your space to think">
+  <title>Cosmic Ai</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark">✳</div><span>Cosmic Ai</span><button class="icon-btn mobile-close" id="closeSidebar" aria-label="Tutup menu">×</button></div>
+      <button class="new-chat glass-button" id="newChat"><span>＋</span> Chat baru</button>
+      <nav class="nav">
+        <button class="nav-item active" data-page="chat"><span>▤</span> Chat AI</button>
+        <button class="nav-item" data-page="agents"><span>⌘</span> AI Agent Team <small>Segera</small></button>
+        <button class="nav-item" data-page="models"><span>◇</span> Model AI</button>
+        <button class="nav-item" data-page="history"><span>◷</span> Riwayat Chat</button>
+        <button class="nav-item" data-page="settings"><span>⚙</span> Pengaturan</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="upgrade glass-panel"><div class="upgrade-icon">✧</div><strong>Cosmic Pro</strong><p>Ruang lebih luas untuk ide tanpa batas.</p><button id="upgradeBtn" class="soft-button">Jelajahi Pro <span>→</span></button></div>
+        <div class="profile"><div class="avatar">C</div><div><strong>Cosmic User</strong><small>Personal workspace</small></div><span class="profile-more">•••</span></div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+    <main class="main">
+      <header class="topbar"><button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu">☰</button><div class="crumb" id="pageTitle">Chat AI <span>/</span> New conversation</div><div class="top-actions"><span class="status-dot"></span><span class="online-label">Private session</span><button class="icon-btn" id="themeBtn" aria-label="Ganti tema">◐</button></div></header>
+      <section class="chat-page page active" id="chatPage">
+        <div class="welcome" id="welcome">
+          <div class="hero-mark">✳</div><p class="eyebrow">YOUR SPACE TO THINK</p><h1>Apa yang ingin<br>kamu <span>jelajahi?</span></h1><p class="subheading">Temukan ide, pecahkan masalah, dan ciptakan sesuatu yang luar biasa bersama Cosmic Ai.</p>
+          <div class="suggestions">
+            <button class="suggestion glass-panel" data-prompt="Bantu saya menemukan ide kreatif untuk proyek baru."><span>✧</span><strong>Jelajahi ide</strong><small>Temukan kemungkinan baru</small></button>
+            <button class="suggestion glass-panel" data-prompt="Bantu saya menulis kode yang rapi dan efisien."><span>⌘</span><strong>Tulis kode</strong><small>Bangun sesuatu yang hebat</small></button>
+            <button class="suggestion glass-panel" data-prompt="Bantu saya membuat rencana konten yang menarik."><span>✎</span><strong>Buat konten</strong><small>Ubah ide jadi karya</small></button>
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="composer-wrap">
+          <div class="composer glass-panel"><textarea id="promptInput" rows="1" placeholder="Tanyakan apa saja..." aria-label="Tulis pesan"></textarea><div class="composer-actions"><button class="icon-btn attach-btn" id="attachBtn" title="Lampiran belum tersedia">＋</button><div class="composer-spacer"></div><button class="send-btn" id="sendBtn" aria-label="Kirim pesan">↑</button></div></div>
+          <div class="composer-meta"><button id="modelPicker" class="meta-pill">Model <span id="selectedModel">Pilih model</span>⌄</button><span class="meta-note">Cosmic Ai dapat membuat kesalahan. Periksa informasi penting.</span></div>
+        </div>
+      </section>
+      <section class="page content-page" id="modelsPage"><div class="section-head"><p class="eyebrow">DISCOVER</p><h1>Model AI</h1><p>Pilih model yang sesuai dengan kebutuhanmu.</p></div><div class="model-toolbar"><button class="soft-button" id="refreshModels">↻ Muat ulang model</button><span id="modelStatus">Belum memuat model</span></div><div class="model-grid" id="modelGrid"></div></section>
+      <section class="page content-page" id="historyPage"><div class="section-head"><p class="eyebrow">YOUR SPACE</p><h1>Riwayat Chat</h1><p>Lanjutkan percakapan yang pernah kamu mulai.</p></div><div class="history-list" id="historyList"></div></section>
+      <section class="page content-page" id="agentsPage"><div class="section-head"><p class="eyebrow">COLLABORATION</p><h1>AI Agent Team</h1><p>Tim agen AI akan hadir pada tahap pengembangan berikutnya.</p></div><div class="empty-state glass-panel"><div class="hero-mark">⌘</div><h2>Something is taking shape.</h2><p>Ruang kolaborasi multi-agent sedang disiapkan.</p></div></section>
+      <section class="page content-page" id="settingsPage"><div class="section-head"><p class="eyebrow">PREFERENCES</p><h1>Pengaturan</h1><p>Atur koneksi dan preferensi aplikasi.</p></div><div class="settings-card glass-panel"><label for="apiKey">9Router API key</label><input id="apiKey" type="password" placeholder="Masukkan API key"><p>Key digunakan oleh aplikasi untuk menghubungi endpoint AI. Jangan bagikan key kepada siapa pun.</p><div class="settings-row"><label for="temperature">Temperature <strong id="tempValue">0.7</strong></label><input id="temperature" type="range" min="0" max="2" step="0.1" value="0.7"></div><div class="settings-buttons"><button class="soft-button" id="saveSettings">Simpan pengaturan</button><button class="soft-button danger" id="clearData">Hapus data lokal</button></div><p class="settings-feedback" id="settingsFeedback"></p></div><div class="about-card glass-panel"><strong>Tentang Cosmic Ai</strong><p>Android · Rust + Tauri 2 · Monochrome Glass</p><small id="appVersion">Versi 0.1.0</small></div></section>
+      <div class="toast" id="toast" role="status"></div>
+    </main>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
