@@ -43,3 +43,60 @@
     overscroll-behavior: contain;
   }
 }
+
+
+/* Cosmic Ai UI polish: consistent monochrome glass and Android touch layout */
+:root {
+  --panel: rgba(255,255,255,.045);
+  --panel2: rgba(255,255,255,.085);
+  --border: rgba(255,255,255,.105);
+}
+button { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, textarea:focus-visible, input:focus-visible {
+  outline: 2px solid rgba(255,255,255,.55);
+  outline-offset: 3px;
+}
+.sidebar { background: rgba(13,13,14,.88); }
+.brand { padding-bottom: 26px; }
+.new-chat { transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+.new-chat:hover, .soft-button:hover, .icon-btn:hover {
+  background: rgba(255,255,255,.14);
+  border-color: rgba(255,255,255,.24);
+}
+.nav-item { min-height: 43px; }
+.nav-item.active { background: rgba(255,255,255,.105); }
+.topbar { background: rgba(10,10,11,.28); backdrop-filter: blur(18px); }
+.chat-page { gap: 14px; }
+.welcome { max-width: 700px; }
+.welcome h1 { letter-spacing: -2.2px; }
+.subheading { color: #b4b4bb; }
+.suggestion { min-height: 112px; border-color: rgba(255,255,255,.095); }
+.composer { border-color: rgba(255,255,255,.17); background: rgba(25,25,26,.78); }
+.composer:focus-within { border-color: rgba(255,255,255,.32); box-shadow: 0 0 0 3px rgba(255,255,255,.035), var(--shadow); }
+.send-btn { box-shadow: 0 4px 18px rgba(255,255,255,.12); }
+.content-page { width: 100%; }
+.section-head h1 { letter-spacing: -1.8px; }
+.model-toolbar { justify-content: space-between; flex-wrap: wrap; }
+.model-card { position: relative; min-height: 154px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+.model-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.23); background: rgba(255,255,255,.075); }
+.model-card.selected { border-color: rgba(255,255,255,.34); background: linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035)); }
+.model-card strong { max-width: 100%; font-size: 14px; line-height: 1.4; }
+.model-card small { margin: 0 0 5px; overflow-wrap: anywhere; line-height: 1.45; }
+.model-card button { margin-top: auto; }
+.model-card button:disabled { opacity: .65; cursor: default; }
+.model-tag { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; padding: 4px 7px; color: #bdbdc3; font-size: 8px; letter-spacing: 1px; }
+.history-card { transition: background .18s ease, border-color .18s ease; }
+.history-card:hover { background: var(--panel2); border-color: rgba(255,255,255,.22); }
+.message { overflow-wrap: break-word; }
+.toast { max-width: calc(100vw - 32px); text-align: center; }
+@media (max-width: 760px) {
+  .app-shell { padding-top: max(env(safe-area-inset-top, 0px), 12px); padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px); }
+  .welcome { width: 100%; }
+  .welcome h1 { font-size: clamp(34px, 10vw, 42px); }
+  .suggestion { min-height: 0; }
+  .composer-meta { min-height: 26px; }
+  .meta-pill { min-height: 28px; padding: 4px 2px; }
+  .send-btn { width: 40px; height: 40px; flex: 0 0 40px; }
+  .content-page { padding-left: 16px; padding-right: 16px; }
+  .model-card { min-height: 140px; }
+}
