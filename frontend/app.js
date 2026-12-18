@@ -1,5 +1,17 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
+
+// Keep the app layout synchronized with the actually visible WebView area.
+// Android WebView can resize its visual viewport when the soft keyboard opens.
+function syncVisibleViewport() {
+  const viewport = window.visualViewport;
+  const height = viewport?.height || window.innerHeight;
+  document.documentElement.style.setProperty("--cosmic-viewport-height", `${Math.round(height)}px`);
+}
+syncVisibleViewport();
+window.addEventListener("resize", syncVisibleViewport, { passive: true });
+window.visualViewport?.addEventListener("resize", syncVisibleViewport, { passive: true });
+window.visualViewport?.addEventListener("scroll", syncVisibleViewport, { passive: true });
 const state = { page: "chat", model: "", models: [], messages: [], conversations: JSON.parse(localStorage.getItem("cosmic_conversations") || "[]"), busy: false };
 const settings = JSON.parse(localStorage.getItem("cosmic_settings") || "{}");
 $("apiKey").value = settings.apiKey || "";
