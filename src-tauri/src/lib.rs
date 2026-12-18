@@ -42,24 +42,17 @@ async fn get_models() -> Result<Vec<ModelItem>, String> {
         .or_else(|| value.get("models").and_then(Value::as_array))
         .ok_or_else(|| "Server tidak mengirim daftar model.".to_string())?;
 
-    // Cosmic Ai hanya menampilkan model yang sudah dikurasi dan kompatibel.
-    // Daftar ini mengikuti model gratis yang tersedia pada konfigurasi backend saat ini.
-    const ALLOWED_MODELS: &[&str] = &[
-        "orcarouter/free",
-        "deepseek/deepseek-v4-flash-free",
-        "deepseek/deepseek-v4.1-flash-free",
-        "z-ai/glm-5.3-flash-free",
-    ];
-
-    let mut models: Vec<ModelItem> = rows.iter().filter_map(|item| {
-        let id = item.get("id")?.as_str()?.to_string();
-        if !ALLOWED_MODELS.contains(&id.as_str()) {
+    // 9Router menandai model Combo dengan owned_by = "combo".
+    // Ambil Combo saja; model provider individual sengaja tidak ditampilkan.
+    let models: Vec<ModelItem> = rows.iter().filter_map(|item| {
+        let owner = item.get("owned_by").and_then(Value::as_str)?;
+        if owner != "combo" {
             return None;
         }
+        let id = item.get("id")?.as_str()?.to_string();
         let name = item.get("name").and_then(Value::as_str).unwrap_or(&id).to_string();
         Some(ModelItem { id, name })
     }).collect();
-    models.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
 
     Ok(models)
 }
