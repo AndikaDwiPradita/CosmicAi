@@ -2,7 +2,6 @@ const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
 const state = { page: "chat", model: "", models: [], messages: [], conversations: JSON.parse(localStorage.getItem("cosmic_conversations") || "[]"), busy: false };
 const settings = JSON.parse(localStorage.getItem("cosmic_settings") || "{}");
-$("apiKey").value = settings.apiKey || "";
 $("temperature").value = settings.temperature ?? 0.7;
 $("tempValue").textContent = Number($("temperature").value).toFixed(1);
 
@@ -32,7 +31,7 @@ async function loadModels(){
   $("modelStatus").textContent="Memuat model…";
   if(!invoke){$("modelStatus").textContent="Runtime Tauri tidak tersedia.";return;}
   try{
-    const rows=await invoke("get_models",{apiKey:$("apiKey").value.trim()});
+    const rows=await invoke("get_models");
     state.models=rows||[];
     $("modelStatus").textContent=state.models.length+" model tersedia";
     if(!state.model && state.models.length) state.model=state.models.find(m=>/free/i.test(m.id))?.id||state.models[0].id;
@@ -53,12 +52,11 @@ function renderHistory(){
 async function sendMessage(){
   const input=$("promptInput"), text=input.value.trim(); if(!text||state.busy)return;
   if(!state.model){toast("Pilih model AI terlebih dahulu");setPage("models");return;}
-  if(!$("apiKey").value.trim()){toast("Tambahkan API key di Pengaturan");setPage("settings");return;}
   state.busy=true;$("sendBtn").disabled=true;$("sendBtn").textContent="…";input.value="";
   state.messages.push({role:"user",content:text});addMessage("user",text);
   const pending=document.createElement("div");pending.className="message assistant";pending.textContent="Cosmic Ai sedang berpikir…";$("messages").append(pending);
   try{
-    const answer=await invoke("send_chat",{apiKey:$("apiKey").value.trim(),model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
+    const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
     pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();
   }catch(e){pending.remove();const err="Maaf, terjadi kesalahan: "+String(e);state.messages.push({role:"assistant",content:err});addMessage("assistant",err);toast("Permintaan gagal");}
   finally{state.busy=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();}
@@ -71,11 +69,10 @@ $("sendBtn").onclick=sendMessage;
 $("promptInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
 $("promptInput").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,140)+"px";});
 $("modelPicker").onclick=()=>setPage("models");$("refreshModels").onclick=loadModels;
-$("saveSettings").onclick=()=>{localStorage.setItem("cosmic_settings",JSON.stringify({apiKey:$("apiKey").value.trim(),temperature:Number($("temperature").value)}));$("settingsFeedback").textContent="Pengaturan tersimpan di perangkat ini.";toast("Pengaturan disimpan");};
+$("saveSettings").onclick=()=>{localStorage.setItem("cosmic_settings",JSON.stringify({temperature:Number($("temperature").value)}));$("settingsFeedback").textContent="Pengaturan tersimpan di perangkat ini.";toast("Pengaturan disimpan");};
 $("temperature").oninput=()=>{$("tempValue").textContent=Number($("temperature").value).toFixed(1);};
-$("clearData").onclick=()=>{if(confirm("Hapus semua percakapan dan pengaturan lokal?")){localStorage.removeItem("cosmic_conversations");localStorage.removeItem("cosmic_settings");state.conversations=[];state.messages=[];$("apiKey").value="";newChat();$("settingsFeedback").textContent="Data lokal telah dihapus.";toast("Data lokal dihapus");}};
+$("clearData").onclick=()=>{if(confirm("Hapus semua percakapan dan pengaturan lokal?")){localStorage.removeItem("cosmic_conversations");localStorage.removeItem("cosmic_settings");state.conversations=[];state.messages=[];newChat();$("settingsFeedback").textContent="Data lokal telah dihapus.";toast("Data lokal dihapus");}};
 $("themeBtn").onclick=()=>toast("Cosmic Ai menggunakan tema Monochrome Glass.");
 $("upgradeBtn").onclick=()=>toast("Cosmic Pro akan hadir pada pembaruan berikutnya.");
 $("attachBtn").onclick=()=>toast("Lampiran akan ditambahkan pada tahap berikutnya.");
-if(invoke){invoke("app_info").then(info=>$("appVersion").textContent="Versi "+info.version).catch(()=>{});}
-if(settings.apiKey) loadModels();
+if(invoke){invoke("app_info").then(info=>$("appVersion").textContent="Versi "+info.version).catch(()=>{});loadModels();}

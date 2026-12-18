@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 const API_BASE: &str = "https://cosmic-ai-backend-api-production.up.railway.app/v1";
+const GATEWAY_TOKEN: &str = "cosmic-app-2026";
 
 #[derive(Debug, Deserialize, Serialize)]
 struct ChatMessage {
@@ -25,12 +26,9 @@ fn api_error(status: reqwest::StatusCode, body: &str) -> String {
 }
 
 #[tauri::command]
-async fn get_models(api_key: String) -> Result<Vec<ModelItem>, String> {
+async fn get_models() -> Result<Vec<ModelItem>, String> {
     let client = reqwest::Client::new();
-    let mut request = client.get(format!("{API_BASE}/models"));
-    if !api_key.trim().is_empty() {
-        request = request.bearer_auth(api_key.trim());
-    }
+    let request = client.get(format!("{API_BASE}/models")).bearer_auth(GATEWAY_TOKEN);
 
     let response = request.send().await.map_err(|e| format!("Tidak dapat menghubungi server model: {e}"))?;
     let status = response.status();
@@ -54,7 +52,7 @@ async fn get_models(api_key: String) -> Result<Vec<ModelItem>, String> {
 }
 
 #[tauri::command]
-async fn send_chat(api_key: String, model: String, messages: Vec<ChatMessage>, temperature: f32) -> Result<String, String> {
+async fn send_chat(model: String, messages: Vec<ChatMessage>, temperature: f32) -> Result<String, String> {
     if model.trim().is_empty() {
         return Err("Pilih model AI terlebih dahulu.".into());
     }
@@ -63,17 +61,15 @@ async fn send_chat(api_key: String, model: String, messages: Vec<ChatMessage>, t
     }
 
     let client = reqwest::Client::new();
-    let mut request = client
+    let request = client
         .post(format!("{API_BASE}/chat/completions"))
+        .bearer_auth(GATEWAY_TOKEN)
         .json(&json!({
             "model": model,
             "messages": messages,
             "temperature": temperature.clamp(0.0, 2.0),
             "stream": false
         }));
-    if !api_key.trim().is_empty() {
-        request = request.bearer_auth(api_key.trim());
-    }
     let response = request
         .send()
         .await
