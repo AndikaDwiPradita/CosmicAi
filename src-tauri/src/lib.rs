@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-const API_BASE: &str = "https://9router-production-8dbef2bd.up.railway.app/v1";
+const API_BASE: &str = "https://cosmic-ai-backend-api-production.up.railway.app/v1";
 
 #[derive(Debug, Deserialize, Serialize)]
 struct ChatMessage {
@@ -55,9 +55,6 @@ async fn get_models(api_key: String) -> Result<Vec<ModelItem>, String> {
 
 #[tauri::command]
 async fn send_chat(api_key: String, model: String, messages: Vec<ChatMessage>, temperature: f32) -> Result<String, String> {
-    if api_key.trim().is_empty() {
-        return Err("Masukkan API key 9Router terlebih dahulu melalui Pengaturan.".into());
-    }
     if model.trim().is_empty() {
         return Err("Pilih model AI terlebih dahulu.".into());
     }
@@ -66,18 +63,21 @@ async fn send_chat(api_key: String, model: String, messages: Vec<ChatMessage>, t
     }
 
     let client = reqwest::Client::new();
-    let response = client
+    let mut request = client
         .post(format!("{API_BASE}/chat/completions"))
-        .bearer_auth(api_key.trim())
         .json(&json!({
             "model": model,
             "messages": messages,
             "temperature": temperature.clamp(0.0, 2.0),
             "stream": false
-        }))
+        }));
+    if !api_key.trim().is_empty() {
+        request = request.bearer_auth(api_key.trim());
+    }
+    let response = request
         .send()
         .await
-        .map_err(|e| format!("Koneksi ke AI gagal: {e}"))?;
+        .map_err(|e| format!("Koneksi ke backend gagal: {e}"))?;
 
     let status = response.status();
     let body = response.text().await.map_err(|e| format!("Gagal membaca respons: {e}"))?;
