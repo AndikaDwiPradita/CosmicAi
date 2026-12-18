@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-const API_BASE: &str = "https://9router-production-8dbef2bd.up.railway.app";
+const API_BASE: &str = "https://9router-production-8dbef2bd.up.railway.app/v1";
 
 #[derive(Debug, Deserialize, Serialize)]
 struct ChatMessage {
@@ -27,7 +27,7 @@ fn api_error(status: reqwest::StatusCode, body: &str) -> String {
 #[tauri::command]
 async fn get_models(api_key: String) -> Result<Vec<ModelItem>, String> {
     let client = reqwest::Client::new();
-    let mut request = client.get(format!("{API_BASE}/v1/models"));
+    let mut request = client.get(format!("{API_BASE}/models"));
     if !api_key.trim().is_empty() {
         request = request.bearer_auth(api_key.trim());
     }
@@ -67,7 +67,7 @@ async fn send_chat(api_key: String, model: String, messages: Vec<ChatMessage>, t
 
     let client = reqwest::Client::new();
     let response = client
-        .post(format!("{API_BASE}/v1/chat/completions"))
+        .post(format!("{API_BASE}/chat/completions"))
         .bearer_auth(api_key.trim())
         .json(&json!({
             "model": model,
