@@ -1,6 +1,6 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
-const state = { page: "chat", model: "", models: [], messages: [], conversations: JSON.parse(localStorage.getItem("cosmic_conversations") || "[]"), busy: false };
+const state = { page: "chat", model: "", models: [], messages: [], conversations: JSON.parse(localStorage.getItem("cosmic_conversations") || "[]"), activeConversationId: null, busy: false };
 function selectedModelName() { return state.models.find(m => m.id === state.model)?.name || state.model || "Pilih model"; }
 const settings = JSON.parse(localStorage.getItem("cosmic_settings") || "{}");
 $("temperature").value = settings.temperature ?? 0.7;
@@ -20,7 +20,7 @@ function setPage(page) {
 }
 function openSidebar(){ $("sidebar").classList.add("open"); $("scrim").classList.add("show"); }
 function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").classList.remove("show"); }
-function newChat(){ state.messages=[]; $("messages").innerHTML=""; $("messages").classList.remove("visible"); $("welcome").style.display="block"; setPage("chat"); $("promptInput").focus(); }
+function newChat(){ state.messages=[]; state.activeConversationId=null; $("messages").innerHTML=""; $("messages").classList.remove("visible"); $("welcome").style.display="block"; setPage("chat"); $("promptInput").focus(); }
 function appendInlineMarkdown(parent, text) {
   const pattern = /(\*\*[\s\S]+?\*\*|__[\s\S]+?__|~~[\s\S]+?~~|`[^`\n]+`|\*[^*\n]+\*|_[^_\n]+_|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g;
   let last = 0;
@@ -121,35 +121,34 @@ function addMessage(role,content){
   if(role==="assistant") renderMarkdown(body,content); else body.textContent=content;
   wrap.append(label,body); $("messages").append(wrap); $("messages").classList.add("visible"); $("welcome").style.display="none"; $("messages").scrollTop=$("messages").scrollHeight;
 }
-function saveConversation(prompt){
-  if(!prompt || !state.messages.length)return;
-  const item={id:Date.now()+"-"+state.conversations.length,title:prompt.slice(0,70),prompt,messages:state.messages.slice(),updated:new Date().toISOString()};
-  state.conversations.unshift(item);
+function saveConversation(){
+  if(!state.messages.length)return;
+  const first=state.messages.find(m=>m.role==="user")?.content||"Percakapan baru";
+  if(!state.activeConversationId) state.activeConversationId=String(Date.now());
+  const existing=state.conversations.find(c=>c.id===state.activeConversationId);
+  const item={id:state.activeConversationId,title:first.slice(0,70),messages:state.messages.slice(),updated:new Date().toISOString()};
+  if(existing) Object.assign(existing,item);
+  else state.conversations.unshift(item);
+  state.conversations.sort((a,b)=>new Date(b.updated)-new Date(a.updated));
   state.conversations=state.conversations.slice(0,100);
   persist();
 }
 function migrateHistory(){
-  let changed=false;
-  const migrated=[];
+  const groups=new Map();
   for(const item of state.conversations){
-    if(item.prompt){migrated.push(item);continue;}
     const messages=Array.isArray(item.messages)?item.messages:[];
-    messages.forEach((message,index)=>{
-      if(message.role!=="user")return;
-      const snapshot=messages.slice(0,index+1);
-      if(messages[index+1]?.role==="assistant")snapshot.push(messages[index+1]);
-      migrated.push({
-        id:String(item.id)+"-"+index,
-        title:String(message.content||"Prompt").slice(0,70),
-        prompt:message.content||"",
-        messages:snapshot,
-        updated:item.updated||new Date().toISOString()
-      });
-    });
-    changed=true;
+    if(!messages.length)continue;
+    // Previous faulty versions created one entry per prompt. Merge entries
+    // that contain the same progressively-growing conversation transcript.
+    const firstUser=messages.find(m=>m.role==="user")?.content||item.title||"Percakapan";
+    const key=JSON.stringify(messages.filter(m=>m.role==="user").slice(0,1).map(m=>m.content));
+    const existing=groups.get(key);
+    if(!existing || messages.length>existing.messages.length){
+      groups.set(key,{id:existing?.id||String(item.id).replace(/-\\d+$/,""),title:firstUser.slice(0,70),messages,updated:item.updated||new Date().toISOString()});
+    }
   }
-  state.conversations=migrated.sort((a,b)=>new Date(b.updated)-new Date(a.updated)).slice(0,100);
-  if(changed)persist();
+  state.conversations=Array.from(groups.values()).sort((a,b)=>new Date(b.updated)-new Date(a.updated)).slice(0,100);
+  persist();
 }
 migrateHistory();
 async function loadModels(){
@@ -172,7 +171,7 @@ function renderModels(){
 function renderHistory(){
   const list=$("historyList");list.innerHTML="";
   if(!state.conversations.length){list.innerHTML='<div class="empty-state"><h2>Belum ada percakapan</h2><p>Mulai chat pertamamu bersama Cosmic Ai.</p></div>';return;}
-  state.conversations.forEach(c=>{const b=document.createElement("button");b.className="history-card";const left=document.createElement("div");const title=document.createElement("strong");title.textContent=c.title;const meta=document.createElement("small");meta.textContent=new Date(c.updated).toLocaleString("id-ID");left.append(title,meta);const arrow=document.createElement("span");arrow.textContent="↗";b.append(left,arrow);b.onclick=()=>{state.messages=c.messages.slice();$("messages").innerHTML="";state.messages.forEach(m=>addMessage(m.role,m.content));setPage("chat");};list.append(b);});
+  state.conversations.forEach(c=>{const b=document.createElement("button");b.className="history-card";const left=document.createElement("div");const title=document.createElement("strong");title.textContent=c.title;const meta=document.createElement("small");meta.textContent=new Date(c.updated).toLocaleString("id-ID");left.append(title,meta);const arrow=document.createElement("span");arrow.textContent="↗";b.append(left,arrow);b.onclick=()=>{state.activeConversationId=c.id;state.messages=c.messages.slice();$("messages").innerHTML="";state.messages.forEach(m=>addMessage(m.role,m.content));setPage("chat");};list.append(b);});
 }
 async function sendMessage(){
   const input=$("promptInput"), text=input.value.trim(); if(!text||state.busy)return;
@@ -182,7 +181,7 @@ async function sendMessage(){
   const pending=document.createElement("div");pending.className="message assistant";pending.textContent="Cosmic Ai sedang berpikir…";$("messages").append(pending);
   try{
     const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
-    pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation(text);
+    pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();
   }catch(e){pending.remove();const err="Maaf, terjadi kesalahan: "+String(e);state.messages.push({role:"assistant",content:err});addMessage("assistant",err);toast("Permintaan gagal");}
   finally{state.busy=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();}
 }
