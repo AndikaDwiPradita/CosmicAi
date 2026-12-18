@@ -1,6 +1,5 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
-const AVAILABLE_MODEL_IDS = new Set(["orcarouter/free","deepseek/deepseek-v4-flash-free","deepseek/deepseek-v4.1-flash-free","z-ai/glm-5.3-flash-free"]);
 const state = { page: "chat", model: "", models: [], messages: [], conversations: JSON.parse(localStorage.getItem("cosmic_conversations") || "[]"), busy: false };
 function selectedModelName() { return state.models.find(m => m.id === state.model)?.name || state.model || "Pilih model"; }
 const settings = JSON.parse(localStorage.getItem("cosmic_settings") || "{}");
@@ -34,8 +33,8 @@ async function loadModels(){
   if(!invoke){$("modelStatus").textContent="Runtime Tauri tidak tersedia.";return;}
   try{
     const rows=await invoke("get_models");
-    state.models=(rows||[]).filter(m => AVAILABLE_MODEL_IDS.has(m.id));
-    $("modelStatus").textContent=state.models.length+" model kompatibel tersedia";
+    state.models=rows||[];
+    $("modelStatus").textContent=state.models.length+" combo tersedia";
     if(!state.models.some(m => m.id === state.model)) state.model=state.models[0]?.id||"";
     $("selectedModel").textContent=selectedModelName();
     renderModels();
