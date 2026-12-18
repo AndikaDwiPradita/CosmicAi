@@ -21,13 +21,137 @@ function setPage(page) {
 function openSidebar(){ $("sidebar").classList.add("open"); $("scrim").classList.add("show"); }
 function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").classList.remove("show"); }
 function newChat(){ state.messages=[]; $("messages").innerHTML=""; $("messages").classList.remove("visible"); $("welcome").style.display="block"; setPage("chat"); $("promptInput").focus(); }
-function addMessage(role,content){ const wrap=document.createElement("div"); wrap.className="message "+role; const label=document.createElement("div"); label.className="message-label"; label.textContent=role==="user"?"YOU":"COSMIC AI"; const body=document.createElement("div"); body.textContent=content; wrap.append(label,body); $("messages").append(wrap); $("messages").classList.add("visible"); $("welcome").style.display="none"; $("messages").scrollTop=$("messages").scrollHeight; }
-function saveConversation(){
-  if(!state.messages.length)return;
-  const first=state.messages.find(m=>m.role==="user")?.content||"Percakapan baru";
-  const item={id:Date.now(),title:first.slice(0,55),messages:state.messages,updated:new Date().toISOString()};
-  state.conversations.unshift(item); state.conversations=state.conversations.slice(0,100); persist();
+function appendInlineMarkdown(parent, text) {
+  const pattern = /(\*\*[\s\S]+?\*\*|__[\s\S]+?__|~~[\s\S]+?~~|`[^`\n]+`|\*[^*\n]+\*|_[^_\n]+_|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > last) parent.append(document.createTextNode(text.slice(last, match.index)));
+    const token = match[0];
+    let node;
+    if (token.startsWith("**") || token.startsWith("__")) {
+      node = document.createElement("strong");
+      appendInlineMarkdown(node, token.slice(2, -2));
+    } else if (token.startsWith("~~")) {
+      node = document.createElement("del");
+      appendInlineMarkdown(node, token.slice(2, -2));
+    } else if (token.startsWith("`")) {
+      node = document.createElement("code");
+      node.textContent = token.slice(1, -1);
+    } else if (token.startsWith("*") || token.startsWith("_")) {
+      node = document.createElement("em");
+      appendInlineMarkdown(node, token.slice(1, -1));
+    } else {
+      node = document.createElement("a");
+      node.href = match[3];
+      node.target = "_blank";
+      node.rel = "noopener noreferrer";
+      node.textContent = match[2];
+    }
+    parent.append(node);
+    last = match.index + token.length;
+  }
+  if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
 }
+function renderMarkdown(container, markdown) {
+  container.replaceChildren();
+  const lines = String(markdown ?? "").replace(/\r\n?/g, "\n").split("\n");
+  let paragraph = [];
+  let list = null;
+  let code = null;
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const p = document.createElement("p");
+    paragraph.forEach((line, index) => {
+      if (index) p.append(document.createElement("br"));
+      appendInlineMarkdown(p, line);
+    });
+    container.append(p);
+    paragraph = [];
+  };
+  const closeList = () => { list = null; };
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      flushParagraph(); closeList();
+      if (code) {
+        const pre = document.createElement("pre");
+        const block = document.createElement("code");
+        block.textContent = code.join("\n");
+        pre.append(block); container.append(pre); code = null;
+      } else code = [];
+      continue;
+    }
+    if (code) { code.push(line); continue; }
+    if (!line.trim()) { flushParagraph(); closeList(); continue; }
+    const heading = line.match(/^(#{1,6})\s+(.+)$/);
+    const quote = line.match(/^>\s?(.*)$/);
+    const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    if (heading) {
+      flushParagraph(); closeList();
+      const h = document.createElement("h" + heading[1].length);
+      appendInlineMarkdown(h, heading[2]); container.append(h);
+    } else if (quote) {
+      flushParagraph(); closeList();
+      const q = document.createElement("blockquote");
+      appendInlineMarkdown(q, quote[1]); container.append(q);
+    } else if (bullet || ordered) {
+      flushParagraph();
+      const type = bullet ? "ul" : "ol";
+      if (!list || list.tagName.toLowerCase() !== type) {
+        closeList(); list = document.createElement(type); container.append(list);
+      }
+      const li = document.createElement("li");
+      appendInlineMarkdown(li, (bullet || ordered)[1]); list.append(li);
+    } else {
+      closeList(); paragraph.push(line);
+    }
+  }
+  if (code) {
+    const pre = document.createElement("pre");
+    const block = document.createElement("code");
+    block.textContent = code.join("\n");
+    pre.append(block); container.append(pre);
+  }
+  flushParagraph();
+}
+function addMessage(role,content){
+  const wrap=document.createElement("div"); wrap.className="message "+role;
+  const label=document.createElement("div"); label.className="message-label"; label.textContent=role==="user"?"YOU":"COSMIC AI";
+  const body=document.createElement("div"); body.className="message-content";
+  if(role==="assistant") renderMarkdown(body,content); else body.textContent=content;
+  wrap.append(label,body); $("messages").append(wrap); $("messages").classList.add("visible"); $("welcome").style.display="none"; $("messages").scrollTop=$("messages").scrollHeight;
+}
+function saveConversation(prompt){
+  if(!prompt || !state.messages.length)return;
+  const item={id:Date.now()+"-"+state.conversations.length,title:prompt.slice(0,70),prompt,messages:state.messages.slice(),updated:new Date().toISOString()};
+  state.conversations.unshift(item);
+  state.conversations=state.conversations.slice(0,100);
+  persist();
+}
+function migrateHistory(){
+  let changed=false;
+  const migrated=[];
+  for(const item of state.conversations){
+    if(item.prompt){migrated.push(item);continue;}
+    const messages=Array.isArray(item.messages)?item.messages:[];
+    messages.forEach((message,index)=>{
+      if(message.role!=="user")return;
+      const snapshot=messages.slice(0,index+1);
+      if(messages[index+1]?.role==="assistant")snapshot.push(messages[index+1]);
+      migrated.push({
+        id:String(item.id)+"-"+index,
+        title:String(message.content||"Prompt").slice(0,70),
+        prompt:message.content||"",
+        messages:snapshot,
+        updated:item.updated||new Date().toISOString()
+      });
+    });
+    changed=true;
+  }
+  state.conversations=migrated.sort((a,b)=>new Date(b.updated)-new Date(a.updated)).slice(0,100);
+  if(changed)persist();
+}
+migrateHistory();
 async function loadModels(){
   $("modelStatus").textContent="Memuat model…";
   if(!invoke){$("modelStatus").textContent="Runtime Tauri tidak tersedia.";return;}
@@ -58,7 +182,7 @@ async function sendMessage(){
   const pending=document.createElement("div");pending.className="message assistant";pending.textContent="Cosmic Ai sedang berpikir…";$("messages").append(pending);
   try{
     const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
-    pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();
+    pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation(text);
   }catch(e){pending.remove();const err="Maaf, terjadi kesalahan: "+String(e);state.messages.push({role:"assistant",content:err});addMessage("assistant",err);toast("Permintaan gagal");}
   finally{state.busy=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();}
 }
