@@ -43,3 +43,41 @@
     overscroll-behavior: contain;
   }
 }
+
+/* Android keyboard: size the app to the visible WebView viewport. */
+@media (max-width: 760px) {
+  .app-shell {
+    height: var(--cosmic-viewport-height, 100dvh);
+    min-height: 0;
+    max-height: var(--cosmic-viewport-height, 100dvh);
+  }
+  .main {
+    height: 100%;
+    min-height: 0;
+  }
+  .chat-page {
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+  .welcome {
+    min-height: 0;
+    max-height: calc(100% - 118px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .messages {
+    min-height: 0;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .composer-wrap {
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-bottom: 2px;
+  }
+  .composer textarea {
+    max-height: min(140px, 22dvh);
+  }
+}
