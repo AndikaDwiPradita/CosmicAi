@@ -1,6 +1,8 @@
 const invoke = window.__TAURI__?.core?.invoke;
 const $ = (id) => document.getElementById(id);
+const AVAILABLE_MODEL_IDS = new Set(["orcarouter/free","deepseek/deepseek-v4-flash-free","deepseek/deepseek-v4.1-flash-free","z-ai/glm-5.3-flash-free"]);
 const state = { page: "chat", model: "", models: [], messages: [], conversations: JSON.parse(localStorage.getItem("cosmic_conversations") || "[]"), busy: false };
+function selectedModelName() { return state.models.find(m => m.id === state.model)?.name || state.model || "Pilih model"; }
 const settings = JSON.parse(localStorage.getItem("cosmic_settings") || "{}");
 $("temperature").value = settings.temperature ?? 0.7;
 $("tempValue").textContent = Number($("temperature").value).toFixed(1);
@@ -32,17 +34,17 @@ async function loadModels(){
   if(!invoke){$("modelStatus").textContent="Runtime Tauri tidak tersedia.";return;}
   try{
     const rows=await invoke("get_models");
-    state.models=rows||[];
-    $("modelStatus").textContent=state.models.length+" model tersedia";
-    if(!state.model && state.models.length) state.model=state.models.find(m=>/free/i.test(m.id))?.id||state.models[0].id;
-    $("selectedModel").textContent=state.model||"Pilih model";
+    state.models=(rows||[]).filter(m => AVAILABLE_MODEL_IDS.has(m.id));
+    $("modelStatus").textContent=state.models.length+" model kompatibel tersedia";
+    if(!state.models.some(m => m.id === state.model)) state.model=state.models[0]?.id||"";
+    $("selectedModel").textContent=selectedModelName();
     renderModels();
   }catch(e){$("modelStatus").textContent=String(e);toast("Gagal memuat model");}
 }
 function renderModels(){
   const grid=$("modelGrid"); if(!grid)return; grid.innerHTML="";
-  if(!state.models.length){grid.innerHTML='<div class="empty-state"><h2>Belum ada model</h2><p>Masukkan API key pada Pengaturan, lalu muat ulang model.</p></div>';return;}
-  state.models.forEach(m=>{const card=document.createElement("div");card.className="model-card";const name=document.createElement("strong");name.textContent=m.name;const id=document.createElement("small");id.textContent=m.id;const btn=document.createElement("button");btn.className="soft-button";btn.textContent=state.model===m.id?"Model aktif":"Gunakan model";btn.onclick=()=>{state.model=m.id;$("selectedModel").textContent=m.id;renderModels();toast("Model dipilih");};card.append(name,id,btn);grid.append(card);});
+  if(!state.models.length){grid.innerHTML='<div class="empty-state"><h2>Model belum tersedia</h2><p>Belum ada model kompatibel yang dikirim oleh backend.</p></div>';return;}
+  state.models.forEach(m=>{const card=document.createElement("div");card.className="model-card"+(state.model===m.id?" selected":"");const name=document.createElement("strong");name.textContent=m.name;const id=document.createElement("small");id.textContent=m.id;const tag=document.createElement("span");tag.className="model-tag";tag.textContent=state.model===m.id?"SEDANG DIGUNAKAN":"TERSEDIA";const btn=document.createElement("button");btn.className="soft-button";btn.textContent=state.model===m.id?"Model aktif":"Gunakan model";btn.disabled=state.model===m.id;btn.onclick=()=>{state.model=m.id;$("selectedModel").textContent=selectedModelName();renderModels();toast("Model dipilih");};card.append(tag,name,id,btn);grid.append(card);});
 }
 function renderHistory(){
   const list=$("historyList");list.innerHTML="";
