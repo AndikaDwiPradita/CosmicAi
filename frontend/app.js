@@ -144,7 +144,7 @@ function migrateHistory(){
     const key=JSON.stringify(messages.filter(m=>m.role==="user").slice(0,1).map(m=>m.content));
     const existing=groups.get(key);
     if(!existing || messages.length>existing.messages.length){
-      groups.set(key,{id:existing?.id||String(item.id).replace(/-\\d+$/,""),title:firstUser.slice(0,70),messages,updated:item.updated||new Date().toISOString()});
+      groups.set(key,{id:existing?.id||String(item.id).replace(/-\d+$/,""),title:firstUser.slice(0,70),messages,updated:item.updated||new Date().toISOString()});
     }
   }
   state.conversations=Array.from(groups.values()).sort((a,b)=>new Date(b.updated)-new Date(a.updated)).slice(0,100);
