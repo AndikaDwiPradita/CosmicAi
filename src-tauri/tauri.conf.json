@@ -23,6 +23,7 @@
   },
   "bundle": {
     "active": true,
+    "icon": [],
     "android": {
       "minSdkVersion": 24
     }
