@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 const API_BASE: &str = "https://9router-production-8dbef2bd.up.railway.app";
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 struct ChatMessage {
     role: String,
     content: String,
