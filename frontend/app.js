@@ -181,7 +181,7 @@ async function sendMessage(){
   const pending=document.createElement("div");pending.className="message assistant";pending.textContent="Cosmic Ai sedang berpikir…";$("messages").append(pending);
   try{
     const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
-    pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();
+    pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer,state.messages.length-1);saveConversation();
   }catch(e){pending.remove();const err="Maaf, terjadi kesalahan: "+String(e);state.messages.push({role:"assistant",content:err});addMessage("assistant",err);toast("Permintaan gagal");}
   finally{state.busy=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();}
 }
@@ -228,7 +228,7 @@ function renderMessageContent(body, content) {
     }
   });
 }
-function addMessage(role, content) {
+function addMessage(role, content, messageIndex = -1) {
   const wrap = document.createElement("div");
   wrap.className = "message " + role;
   const label = document.createElement("div");
@@ -252,7 +252,7 @@ function addMessage(role, content) {
       actions.append(regen);
     } else {
       const edit = document.createElement("button");
-      edit.type = "button"; edit.textContent = "Edit"; edit.onclick = () => editUserMessage(state.messages.indexOf(messageRef));
+      edit.type = "button"; edit.textContent = "Edit"; edit.onclick = () => editUserMessage(messageIndex >= 0 ? messageIndex : state.messages.findIndex(m => m.role === role && m.content === content));
       actions.append(edit);
     }
     wrap.append(actions);
@@ -265,7 +265,7 @@ function addMessage(role, content) {
 }
 function renderAllMessages() {
   $("messages").innerHTML = "";
-  state.messages.forEach(m => addMessage(m.role, m.content));
+  state.messages.forEach((m, index) => addMessage(m.role, m.content, index));
   $("messages").classList.toggle("visible", state.messages.length > 0);
   $("welcome").style.display = state.messages.length ? "none" : "block";
 }
@@ -370,13 +370,13 @@ async function sendMessage() {
   const displayContent=imageParts.length?[{type:"text",text:prompt||"Tolong analisis gambar ini."},...imageParts]:content;
   state.busy=true;$("sendBtn").disabled=true;$("sendBtn").textContent="…";
   state.messages.push({role:"user",content});
-  input.value="";input.style.height="auto";pendingFiles.length=0;renderAttachmentTray();addMessage("user",displayContent);
+  input.value="";input.style.height="auto";pendingFiles.length=0;renderAttachmentTray();addMessage("user",displayContent,state.messages.length-1);
   const pending=document.createElement("div");pending.className="message assistant typing-indicator";pending.textContent="Cosmic Ai sedang berpikir…";$("messages").append(pending);
   try{
     const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
     pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();
   }catch(e){
-    pending.remove();const err="Maaf, terjadi kesalahan: "+String(e);state.messages.push({role:"assistant",content:err});addMessage("assistant",err);saveConversation();toast("Permintaan gagal");
+    pending.remove();const err="Maaf, terjadi kesalahan: "+String(e);state.messages.push({role:"assistant",content:err});addMessage("assistant",err,state.messages.length-1);saveConversation();toast("Permintaan gagal");
   }finally{state.busy=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();}
 }
 async function regenerateLastAnswer() {
