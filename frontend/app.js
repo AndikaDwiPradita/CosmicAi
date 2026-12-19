@@ -339,13 +339,24 @@ async function extractPdfText(file) {
   }
   return pages.join("\n").slice(0,50000);
 }
+async function compressImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d", { alpha: false });
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  return canvas.toDataURL("image/jpeg", 0.78);
+}
 async function handleFiles(files) {
   for(const file of Array.from(files)){
     try{
       if(file.type.startsWith("image/")){
         if(file.size>MAX_IMAGE_BYTES){toast("Gambar maksimal 5 MB");continue;}
         if(pendingFiles.filter(x=>x.kind==="image").length>=3){toast("Maksimal 3 gambar per pesan");break;}
-        const data=await readAsDataURL(file);
+        const data=await compressImage(file);
         pendingFiles.push({kind:"image",name:file.name,data});
       }else if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")){
         if(file.size>MAX_PDF_BYTES){toast("PDF maksimal 12 MB");continue;}
