@@ -13,10 +13,11 @@ function setPage(page) {
   document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
   document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.page===page));
   const target = $(page+"Page"); if(target) target.classList.add("active");
-  $("pageTitle").innerHTML = ({chat:"Chat AI",agents:"AI Agent Team",models:"Model AI",history:"Riwayat Chat",settings:"Pengaturan"})[page] + ' <span>/</span> Cosmic Ai';
+  $("pageTitle").innerHTML = ({chat:"Chat AI",agents:"AI Agent Team",models:"Model AI",integrations:"Plugins & MCPs",history:"Riwayat Chat",settings:"Pengaturan"})[page] + ' <span>/</span> Cosmic Ai';
   closeSidebar();
   if(page==="history") renderHistory();
   if(page==="models") renderModels();
+  if(page==="integrations") renderMcpServers();
 }
 function openSidebar(){ $("sidebar").classList.add("open"); $("scrim").classList.add("show"); }
 function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").classList.remove("show"); }
@@ -387,7 +388,7 @@ async function sendMessage() {
     const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
     pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();
   }catch(e){
-    pending.remove();const err="Maaf, terjadi kesalahan: "+String(e);state.messages.push({role:"assistant",content:err});addMessage("assistant",err,state.messages.length-1);saveConversation();toast("Permintaan gagal");
+    pending.remove();state.messages.pop();input.value=text;input.style.height="auto";const err="Pengiriman gagal: "+String(e?.message||e);addMessage("assistant",err);toast("Chat gagal dikirim — pesan dikembalikan ke kolom input");
   }finally{state.busy=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();}
 }
 async function regenerateLastAnswer() {
@@ -455,3 +456,31 @@ loadModels=async function(){await originalLoadModels();if(state.model){localStor
 $("promptInput").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&!$("enterToSend").checked){e.stopImmediatePropagation();}
 },true);
+
+
+// === Plugins & MCP server manager (local configuration) ===
+const MCP_STORAGE_KEY = "cosmic_mcp_servers";
+function getMcpServers(){try{return JSON.parse(localStorage.getItem(MCP_STORAGE_KEY)||"[]");}catch{return [];}}
+function renderMcpServers(){
+  const list=$("mcpList");if(!list)return;
+  const servers=getMcpServers();$("mcpCount").textContent=servers.length+" SERVER";list.replaceChildren();
+  if(!servers.length){list.innerHTML='<div class="empty-state"><h2>Belum ada MCP server</h2><p>Tambahkan endpoint MCP untuk menyimpannya di perangkat ini.</p></div>';return;}
+  servers.forEach((server,index)=>{
+    const row=document.createElement("div");row.className="mcp-row";
+    const info=document.createElement("div");info.className="mcp-info";
+    const name=document.createElement("strong");name.textContent=server.name;
+    const url=document.createElement("small");url.textContent=server.url;
+    const status=document.createElement("span");status.className="integration-state";status.textContent="Tersimpan · belum terhubung";
+    info.append(name,url,status);
+    const remove=document.createElement("button");remove.type="button";remove.className="history-delete";remove.textContent="Hapus";
+    remove.onclick=()=>{const rows=getMcpServers();rows.splice(index,1);localStorage.setItem(MCP_STORAGE_KEY,JSON.stringify(rows));renderMcpServers();toast("MCP server dihapus");};
+    row.append(info,remove);list.append(row);
+  });
+}
+$("mcpForm")?.addEventListener("submit",e=>{
+  e.preventDefault();const name=$("mcpName").value.trim(),url=$("mcpUrl").value.trim();
+  if(!name||!url)return;
+  const rows=getMcpServers();if(rows.some(x=>x.url===url)){toast("Endpoint MCP tersebut sudah tersimpan");return;}
+  rows.push({name,url,addedAt:new Date().toISOString()});localStorage.setItem(MCP_STORAGE_KEY,JSON.stringify(rows));
+  $("mcpName").value="";$("mcpUrl").value="";renderMcpServers();toast("MCP server disimpan di perangkat");
+});
