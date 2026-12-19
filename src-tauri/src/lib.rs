@@ -7,7 +7,7 @@ const GATEWAY_TOKEN: &str = "cosmic-app-2026";
 #[derive(Debug, Deserialize, Serialize)]
 struct ChatMessage {
     role: String,
-    content: String,
+    content: Value,
 }
 
 #[derive(Debug, Serialize)]
