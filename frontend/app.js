@@ -17,7 +17,7 @@ function setPage(page) {
   closeSidebar();
   if(page==="history") renderHistory();
   if(page==="models") renderModels();
-  if(page==="integrations") renderMcpServers();
+  if(page==="integrations") { if(window.CosmicMCP) window.CosmicMCP.render(); else renderMcpServers(); }
 }
 function openSidebar(){ $("sidebar").classList.add("open"); $("scrim").classList.add("show"); }
 function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").classList.remove("show"); }
