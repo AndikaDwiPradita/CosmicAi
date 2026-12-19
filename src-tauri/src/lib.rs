@@ -73,16 +73,19 @@ async fn send_chat(model: String, messages: Vec<ChatMessage>, temperature: f32, 
     }
 
     let client = reqwest::Client::new();
+    let mut payload = json!({
+        "model": model,
+        "messages": messages,
+        "temperature": temperature.clamp(0.0, 2.0),
+        "stream": false
+    });
+    if let Some(tool_definitions) = tools {
+        payload["tools"] = tool_definitions;
+    }
     let request = client
         .post(format!("{API_BASE}/chat/completions"))
         .bearer_auth(GATEWAY_TOKEN)
-        .json(&json!({
-            "model": model,
-            "messages": messages,
-            "temperature": temperature.clamp(0.0, 2.0),
-            "stream": false,
-            "tools": tools.unwrap_or(Value::Null)
-        }));
+        .json(&payload);
     let response = request
         .send()
         .await
