@@ -144,3 +144,41 @@ button:focus-visible, textarea:focus-visible, input:focus-visible {
 .message-content pre code { padding: 0; background: transparent; }
 .message-content a { color: #d4d4d8; text-decoration: underline; text-underline-offset: 2px; }
 .message-content strong { font-weight: 700; color: #fff; }
+
+
+/* Phase 1-5: chat workspace, attachments, history and preferences */
+:root{--chat-font-size:13px}
+.message{font-size:var(--chat-font-size,13px)}
+.message-actions{display:flex;gap:7px;margin-top:9px;opacity:.72}
+.message-actions button{border:1px solid var(--border);background:rgba(255,255,255,.045);color:var(--muted);border-radius:7px;padding:4px 8px;font-size:10px}
+.message-actions button:active{background:rgba(255,255,255,.14)}
+.message-image{display:block;max-width:min(100%,340px);max-height:300px;object-fit:contain;border-radius:12px;margin:8px 0;border:1px solid var(--border)}
+.attachment-tray{display:flex;flex-wrap:wrap;gap:8px;width:100%;padding:0 4px}
+.attachment-chip{display:flex;align-items:center;gap:7px;max-width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:10px;background:var(--panel);font-size:10px;color:var(--muted)}
+.attachment-chip span{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-chip img{width:28px;height:28px;object-fit:cover;border-radius:5px}
+.attachment-chip button{border:0;background:transparent;color:var(--muted);font-size:17px;padding:0 2px}
+.mic-btn.recording{border-color:#e6a2a2;color:#ffb3b3;animation:mic-pulse 1s infinite}
+@keyframes mic-pulse{50%{box-shadow:0 0 0 5px rgba(255,100,100,.12)}}
+.history-search{width:min(620px,100%);margin:20px 0 0}
+.history-search input{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font:inherit}
+.history-row{display:flex;gap:8px;align-items:center}
+.history-row .history-card{flex:1;min-width:0}
+.history-delete{border:1px solid var(--border);border-radius:9px;background:transparent;color:var(--muted);padding:10px;font-size:10px}
+.settings-row.setting-inline{display:flex;align-items:center;justify-content:space-between}
+.settings-row.setting-inline input{width:18px;height:18px;accent-color:#eee}
+.typing-indicator{color:var(--muted);animation:typing-glow 1.4s ease-in-out infinite}
+@keyframes typing-glow{50%{opacity:.55}}
+.composer-spacer{flex:1}
+.light-theme{--bg:#f1f1f3;--panel:rgba(0,0,0,.045);--panel2:rgba(0,0,0,.08);--border:rgba(0,0,0,.13);--text:#171719;--muted:#55555d;--soft:#777780;color:var(--text);background:radial-gradient(ellipse at 75% 5%,#fff 0,transparent 32%),var(--bg)}
+.light-theme .sidebar{background:rgba(245,245,247,.92)}
+.light-theme .topbar{background:rgba(255,255,255,.45)}
+.light-theme .composer{background:rgba(255,255,255,.85)}
+.light-theme .composer textarea,.light-theme .settings-card input,.light-theme .history-search input{color:#171719}
+.light-theme .nav-item.active,.light-theme .nav-item:hover{color:#171719}
+.light-theme .message.assistant{background:rgba(0,0,0,.035);border-color:var(--border)}
+.light-theme .message-content h1,.light-theme .message-content h2,.light-theme .message-content h3,.light-theme .message-content strong{color:#171719}
+.light-theme .message-content pre{background:rgba(0,0,0,.06)}
+.light-theme .message-content code{background:rgba(0,0,0,.08)}
+.light-theme .soft-button,.light-theme .icon-btn{color:#222}
+@media(max-width:760px){.message-actions{opacity:1}.attachment-tray:empty{display:none}.history-row{align-items:stretch}.history-delete{align-self:center}}
