@@ -99,6 +99,7 @@ async fn send_chat(model: String, messages: Vec<ChatMessage>, temperature: f32, 
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct McpCallArgs { url: String, auth_token: Option<String>, tool_name: String, arguments: Value }
 
 fn valid_mcp_url(url: &str) -> Result<reqwest::Url, String> {
