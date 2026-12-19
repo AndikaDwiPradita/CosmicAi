@@ -385,7 +385,7 @@ async function sendMessage() {
   input.value="";input.style.height="auto";pendingFiles.length=0;renderAttachmentTray();addMessage("user",displayContent,state.messages.length-1);
   const pending=document.createElement("div");pending.className="message assistant typing-indicator";pending.textContent="Cosmic Ai sedang berpikir…";$("messages").append(pending);
   try{
-    const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
+    const answer=await runAssistantWithMcp();
     pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();
   }catch(e){
     pending.remove();state.messages.pop();input.value=text;input.style.height="auto";const err="Pengiriman gagal: "+String(e?.message||e);addMessage("assistant",err);toast("Chat gagal dikirim — pesan dikembalikan ke kolom input");
@@ -484,3 +484,35 @@ $("mcpForm")?.addEventListener("submit",e=>{
   rows.push({name,url,addedAt:new Date().toISOString()});localStorage.setItem(MCP_STORAGE_KEY,JSON.stringify(rows));
   $("mcpName").value="";$("mcpUrl").value="";renderMcpServers();toast("MCP server disimpan di perangkat");
 });
+
+async function runAssistantWithMcp() {
+  const connected=window.CosmicMCP?.getConnectedServers?.()||[];
+  const tokenFor=id=>window.CosmicMCP?.getToken?.(id)||'';
+  const toolMap=new Map(); const definitions=[];
+  for(const server of connected){
+    try { const tools=await invoke('mcp_list_tools',{url:server.url,authToken:tokenFor(server.id)});
+      for(const tool of tools){ const safe=('mcp'+server.id.replaceAll('-','')+'_'+tool.name).replaceAll(' ','_').slice(0,64);
+        definitions.push({type:'function',function:{name:safe,description:String(tool.description||('MCP tool from '+server.name)).slice(0,900),parameters:tool.inputSchema||{type:'object',properties:{}}}});
+        toolMap.set(safe,{server,tool});
+      }
+    } catch(error) { console.warn('MCP server unavailable',server.name,error); }
+  }
+  for(let turn=0;turn<5;turn++){
+    let response;
+    try { response=await invoke('send_chat',{model:state.model,messages:state.messages,temperature:Number($('temperature').value),tools:definitions.length?definitions:null}); }
+    catch(error){ if(definitions.length&&turn===0) response=await invoke('send_chat',{model:state.model,messages:state.messages,temperature:Number($('temperature').value),tools:null}); else throw error; }
+    const message=response?.choices?.[0]?.message; if(!message)throw new Error('Respons AI tidak valid.');
+    if(!Array.isArray(message.tool_calls)||!message.tool_calls.length)return safeTextContent(message.content);
+    state.messages.push(message);
+    for(const call of message.tool_calls){
+      const fn=call.function||{},target=toolMap.get(fn.name);
+      if(!target){state.messages.push({role:'tool',tool_call_id:call.id,content:'Tool tidak dikenal.'});continue;}
+      let args={};try{args=JSON.parse(fn.arguments||'{}');}catch{throw new Error('Argumen tool bukan JSON valid.');}
+      const approved=confirm('Izinkan AI menjalankan MCP tool? Server: '+target.server.name+' | Tool: '+target.tool.name+' | Argumen: '+JSON.stringify(args));
+      if(!approved){state.messages.push({role:'tool',tool_call_id:call.id,content:'Tindakan ditolak pengguna.'});continue;}
+      try{const result=await invoke('mcp_call_tool',{args:{url:target.server.url,authToken:tokenFor(target.server.id),toolName:target.tool.name,arguments:args}});state.messages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});}
+      catch(error){state.messages.push({role:'tool',tool_call_id:call.id,content:'MCP tool error: '+String(error)});}
+    }
+  }
+  throw new Error('Batas pemanggilan MCP tercapai.');
+}
