@@ -88,10 +88,21 @@ async fn send_chat(model: String, messages: Vec<ChatMessage>, temperature: f32) 
     }
 
     let value: Value = serde_json::from_str(&body).map_err(|e| format!("Respons AI tidak valid: {e}"))?;
-    value.pointer("/choices/0/message/content")
-        .and_then(Value::as_str)
-        .map(str::to_string)
-        .ok_or_else(|| "Respons AI tidak memiliki teks jawaban.".into())
+    let content = value.pointer("/choices/0/message/content")
+        .ok_or_else(|| "Respons AI tidak memiliki field content pada choices[0].".to_string())?;
+    match content {
+        Value::String(text) => Ok(text.clone()),
+        Value::Array(parts) => {
+            let text = parts.iter()
+                .filter(|part| part.get("type").and_then(Value::as_str) == Some("text"))
+                .filter_map(|part| part.get("text").and_then(Value::as_str))
+                .collect::<Vec<_>>()
+                .join("\\n");
+            if text.is_empty() { Err("Model mengembalikan respons tanpa teks.".into()) } else { Ok(text) }
+        },
+        Value::Null => Err("Model mengembalikan content kosong.".into()),
+        other => Ok(other.to_string())
+    }
 }
 
 #[tauri::command]
