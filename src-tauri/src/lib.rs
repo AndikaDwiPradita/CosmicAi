@@ -8,6 +8,12 @@ const GATEWAY_TOKEN: &str = "cosmic-app-2026";
 struct ChatMessage {
     role: String,
     content: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tool_calls: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tool_call_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
