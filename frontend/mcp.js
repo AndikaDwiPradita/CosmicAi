@@ -34,6 +34,7 @@
         const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier));
         const challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
         const authUrl=new URL(endpoint);authUrl.searchParams.set("response_type","code");authUrl.searchParams.set("client_id",clientId);authUrl.searchParams.set("redirect_uri",redirectUri);authUrl.searchParams.set("code_challenge",challenge);authUrl.searchParams.set("code_challenge_method","S256");authUrl.searchParams.set("state",state);
+        const resource=metadata.protected_resource.resource;if(resource)authUrl.searchParams.set("resource",resource);
         const scopes=auth.scopes_supported;if(Array.isArray(scopes)&&scopes.length)authUrl.searchParams.set("scope",scopes.slice(0,8).join(" "));
         window.open(authUrl.toString(),"_blank");
         const callback=prompt("Setelah login, salin URL callback dari browser lalu tempel di sini:");if(!callback)return;
