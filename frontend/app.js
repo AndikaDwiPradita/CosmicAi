@@ -200,3 +200,247 @@ $("themeBtn").onclick=()=>toast("Cosmic Ai menggunakan tema Monochrome Glass.");
 $("upgradeBtn").onclick=()=>toast("Cosmic Pro akan hadir pada pembaruan berikutnya.");
 $("attachBtn").onclick=()=>toast("Lampiran akan ditambahkan pada tahap berikutnya.");
 if(invoke){invoke("app_info").then(info=>$("appVersion").textContent="Versi "+info.version).catch(()=>{});loadModels();}
+
+
+// === Cosmic Ai improvements: chat actions, attachments, settings and history ===
+const pendingFiles = [];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_PDF_BYTES = 12 * 1024 * 1024;
+function safeTextContent(content) {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) return content.filter(p => p.type === "text").map(p => p.text || "").join("\n");
+  return String(content ?? "");
+}
+function renderMessageContent(body, content) {
+  if (typeof content === "string") { renderMarkdown(body, content); return; }
+  if (!Array.isArray(content)) { body.textContent = String(content ?? ""); return; }
+  content.forEach(part => {
+    if (part.type === "text") {
+      const block = document.createElement("div");
+      renderMarkdown(block, part.text || "");
+      body.append(block);
+    } else if (part.type === "image_url" && part.image_url?.url) {
+      const img = document.createElement("img");
+      img.className = "message-image";
+      img.src = part.image_url.url;
+      img.alt = "Lampiran gambar";
+      body.append(img);
+    }
+  });
+}
+function addMessage(role, content) {
+  const wrap = document.createElement("div");
+  wrap.className = "message " + role;
+  const label = document.createElement("div");
+  label.className = "message-label";
+  label.textContent = role === "user" ? "YOU" : "COSMIC AI";
+  const body = document.createElement("div");
+  body.className = "message-content";
+  renderMessageContent(body, content);
+  wrap.append(label, body);
+  if (role === "assistant" || role === "user") {
+    const actions = document.createElement("div");
+    actions.className = "message-actions";
+    const copy = document.createElement("button");
+    copy.type = "button"; copy.textContent = "Salin"; copy.onclick = () => {
+      navigator.clipboard?.writeText(safeTextContent(content)).then(() => toast("Pesan disalin")).catch(() => toast("Tidak dapat menyalin pesan"));
+    };
+    actions.append(copy);
+    if (role === "assistant") {
+      const regen = document.createElement("button");
+      regen.type = "button"; regen.textContent = "Buat ulang"; regen.onclick = regenerateLastAnswer;
+      actions.append(regen);
+    } else {
+      const edit = document.createElement("button");
+      edit.type = "button"; edit.textContent = "Edit"; edit.onclick = () => editUserMessage(state.messages.indexOf(messageRef));
+      actions.append(edit);
+    }
+    wrap.append(actions);
+  }
+  const messageRef = { role, content };
+  $("messages").append(wrap);
+  $("messages").classList.add("visible");
+  $("welcome").style.display = "none";
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+function renderAllMessages() {
+  $("messages").innerHTML = "";
+  state.messages.forEach(m => addMessage(m.role, m.content));
+  $("messages").classList.toggle("visible", state.messages.length > 0);
+  $("welcome").style.display = state.messages.length ? "none" : "block";
+}
+function persist() {
+  const safe = state.conversations.map(c => ({
+    ...c,
+    messages: (c.messages || []).map(m => ({
+      role: m.role,
+      content: Array.isArray(m.content)
+        ? m.content.filter(p => p.type === "text").map(p => p.text || "").join("\n") + (m.content.some(p => p.type === "image_url") ? "\n[Gambar terlampir pada sesi asli]" : "")
+        : m.content
+    }))
+  }));
+  localStorage.setItem("cosmic_conversations", JSON.stringify(safe));
+}
+function saveConversation() {
+  if (!state.messages.length) return;
+  const first = safeTextContent(state.messages.find(m => m.role === "user")?.content) || "Percakapan baru";
+  if (!state.activeConversationId) state.activeConversationId = String(Date.now());
+  const existing = state.conversations.find(c => c.id === state.activeConversationId);
+  const item = { id: state.activeConversationId, title: first.slice(0, 70), messages: state.messages.slice(), updated: new Date().toISOString() };
+  if (existing) Object.assign(existing, item); else state.conversations.unshift(item);
+  state.conversations.sort((a,b) => new Date(b.updated)-new Date(a.updated));
+  state.conversations = state.conversations.slice(0,100);
+  persist();
+}
+function renderHistory() {
+  const list = $("historyList");
+  const query = ($("historySearch")?.value || "").trim().toLowerCase();
+  list.innerHTML = "";
+  const matches = state.conversations.filter(c => (c.title || "").toLowerCase().includes(query));
+  if (!matches.length) {
+    list.innerHTML = '<div class="empty-state"><h2>' + (query ? "Tidak ditemukan" : "Belum ada percakapan") + '</h2><p>' + (query ? "Coba kata kunci lain." : "Mulai chat pertamamu bersama Cosmic Ai.") + '</p></div>';
+    return;
+  }
+  matches.forEach(c => {
+    const row = document.createElement("div"); row.className = "history-row";
+    const open = document.createElement("button"); open.className = "history-card";
+    const left = document.createElement("div");
+    const title = document.createElement("strong"); title.textContent = c.title;
+    const meta = document.createElement("small"); meta.textContent = new Date(c.updated).toLocaleString("id-ID");
+    left.append(title,meta); const arrow=document.createElement("span"); arrow.textContent="↗"; open.append(left,arrow);
+    open.onclick=()=>{state.activeConversationId=c.id;state.messages=(c.messages||[]).slice();renderAllMessages();setPage("chat");};
+    const del=document.createElement("button");del.className="history-delete";del.type="button";del.textContent="Hapus";
+    del.onclick=()=>{if(confirm("Hapus percakapan ini?")){state.conversations=state.conversations.filter(x=>x.id!==c.id);persist();renderHistory();}};
+    row.append(open,del);list.append(row);
+  });
+}
+function renderAttachmentTray() {
+  const tray = $("attachmentTray"); tray.innerHTML = "";
+  pendingFiles.forEach((file, index) => {
+    const item=document.createElement("div");item.className="attachment-chip";
+    if(file.kind==="image"){const img=document.createElement("img");img.src=file.data;img.alt=file.name;item.append(img);}
+    const name=document.createElement("span");name.textContent=file.name;item.append(name);
+    const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Hapus lampiran");
+    remove.onclick=()=>{pendingFiles.splice(index,1);renderAttachmentTray();};item.append(remove);tray.append(item);
+  });
+}
+function readAsDataURL(file) {
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);});
+}
+async function extractPdfText(file) {
+  if (!window.pdfjsLib) throw new Error("Pembaca PDF belum tersedia. Periksa koneksi internet lalu coba lagi.");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const bytes=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+  const pages=[];
+  for(let i=1;i<=Math.min(pdf.numPages,40);i++){
+    const page=await pdf.getPage(i);const text=await page.getTextContent();
+    pages.push(text.items.map(x=>x.str).join(" "));
+  }
+  return pages.join("\n").slice(0,50000);
+}
+async function handleFiles(files) {
+  for(const file of Array.from(files)){
+    try{
+      if(file.type.startsWith("image/")){
+        if(file.size>MAX_IMAGE_BYTES){toast("Gambar maksimal 5 MB");continue;}
+        if(pendingFiles.filter(x=>x.kind==="image").length>=3){toast("Maksimal 3 gambar per pesan");break;}
+        const data=await readAsDataURL(file);
+        pendingFiles.push({kind:"image",name:file.name,data});
+      }else if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")){
+        if(file.size>MAX_PDF_BYTES){toast("PDF maksimal 12 MB");continue;}
+        const text=await extractPdfText(file);
+        if(!text.trim()){toast("PDF tidak memiliki teks yang bisa diekstrak");continue;}
+        pendingFiles.push({kind:"pdf",name:file.name,text});
+      }else toast("Format file belum didukung");
+    }catch(e){toast("Gagal membaca "+file.name+": "+String(e.message||e));}
+  }
+  renderAttachmentTray();
+  $("fileInput").value="";
+}
+async function sendMessage() {
+  const input=$("promptInput"), text=input.value.trim();
+  if((!text&&!pendingFiles.length)||state.busy)return;
+  if(!state.model){toast("Pilih Combo terlebih dahulu");setPage("models");return;}
+  let prompt=text;
+  const pdfs=pendingFiles.filter(f=>f.kind==="pdf");
+  if(pdfs.length) prompt += (prompt?"\n\n":"") + pdfs.map(f=>"Isi dokumen PDF ("+f.name+"):\n"+f.text).join("\n\n");
+  const imageParts=pendingFiles.filter(f=>f.kind==="image").map(f=>({type:"image_url",image_url:{url:f.data}}));
+  const content=imageParts.length?[{type:"text",text:prompt||"Tolong analisis gambar ini."},...imageParts]:(prompt||"Tolong analisis lampiran ini.");
+  const displayContent=imageParts.length?[{type:"text",text:prompt||"Tolong analisis gambar ini."},...imageParts]:content;
+  state.busy=true;$("sendBtn").disabled=true;$("sendBtn").textContent="…";
+  state.messages.push({role:"user",content});
+  input.value="";input.style.height="auto";pendingFiles.length=0;renderAttachmentTray();addMessage("user",displayContent);
+  const pending=document.createElement("div");pending.className="message assistant typing-indicator";pending.textContent="Cosmic Ai sedang berpikir…";$("messages").append(pending);
+  try{
+    const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});
+    pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();
+  }catch(e){
+    pending.remove();const err="Maaf, terjadi kesalahan: "+String(e);state.messages.push({role:"assistant",content:err});addMessage("assistant",err);saveConversation();toast("Permintaan gagal");
+  }finally{state.busy=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();}
+}
+async function regenerateLastAnswer() {
+  if(state.busy)return;
+  if(state.messages[state.messages.length-1]?.role==="assistant")state.messages.pop();
+  if(!state.messages.length || state.messages[state.messages.length-1]?.role!=="user"){toast("Tidak ada pesan untuk dibuat ulang");return;}
+  renderAllMessages();state.busy=true;$("sendBtn").disabled=true;$("sendBtn").textContent="…";
+  const pending=document.createElement("div");pending.className="message assistant typing-indicator";pending.textContent="Membuat ulang jawaban…";$("messages").append(pending);
+  try{const answer=await invoke("send_chat",{model:state.model,messages:state.messages,temperature:Number($("temperature").value)});pending.remove();state.messages.push({role:"assistant",content:answer});addMessage("assistant",answer);saveConversation();}
+  catch(e){pending.remove();toast("Gagal membuat ulang: "+String(e));}
+  finally{state.busy=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";}
+}
+function editUserMessage(index) {
+  const message=state.messages[index];if(!message||message.role!=="user")return;
+  const edited=window.prompt("Edit pesan:",safeTextContent(message.content));if(edited===null)return;
+  if(!edited.trim()){toast("Pesan tidak boleh kosong");return;}
+  state.messages.splice(index);renderAllMessages();$("promptInput").value=edited.trim();$("promptInput").focus();
+}
+function applySettings() {
+  const current={...settings,temperature:Number($("temperature").value),fontSize:Number($("fontSize").value),lightTheme:$("lightTheme").checked,enterToSend:$("enterToSend").checked};
+  localStorage.setItem("cosmic_settings",JSON.stringify(current));
+  document.body.classList.toggle("light-theme",current.lightTheme);
+  document.documentElement.style.setProperty("--chat-font-size",current.fontSize+"px");
+  $("settingsFeedback").textContent="Pengaturan tersimpan di perangkat ini.";
+  toast("Pengaturan disimpan");
+}
+$("attachBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=e=>handleFiles(e.target.files);
+$("historySearch").oninput=renderHistory;
+$("micBtn").onclick=()=>{
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){toast("Dikte suara belum didukung WebView perangkat ini");return;}
+  const rec=new Recognition();rec.lang="id-ID";rec.interimResults=true;rec.continuous=false;
+  $("micBtn").classList.add("recording");rec.onresult=e=>{$("promptInput").value=Array.from(e.results).map(r=>r[0].transcript).join(" ");$("promptInput").dispatchEvent(new Event("input"));};
+  rec.onerror=()=>toast("Dikte suara tidak dapat dimulai");
+  rec.onend=()=>$("micBtn").classList.remove("recording");
+  try{rec.start();}catch(e){$("micBtn").classList.remove("recording");toast("Mikrofon tidak tersedia");}
+};
+$("temperature").oninput=()=>{$("tempValue").textContent=Number($("temperature").value).toFixed(1);};
+$("fontSize").oninput=()=>{$("fontValue").textContent=$("fontSize").value+" px";};
+$("saveSettings").onclick=applySettings;
+$("themeBtn").onclick=()=>{$("lightTheme").checked=!$("lightTheme").checked;applySettings();};
+$("exportData").onclick=()=>{
+  const blob=new Blob([JSON.stringify(state.conversations,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="cosmic-ai-history.json";a.click();URL.revokeObjectURL(url);toast("Riwayat diekspor");
+};
+const savedSettings=JSON.parse(localStorage.getItem("cosmic_settings")||"{}");
+$("fontSize").value=savedSettings.fontSize??13;$("fontValue").textContent=$("fontSize").value+" px";
+$("lightTheme").checked=!!savedSettings.lightTheme;$("enterToSend").checked=savedSettings.enterToSend!==false;
+document.body.classList.toggle("light-theme",!!savedSettings.lightTheme);
+document.documentElement.style.setProperty("--chat-font-size",(savedSettings.fontSize??13)+"px");
+if(state.model==="")state.model=localStorage.getItem("cosmic_selected_model")||"";
+const originalModelRender=renderModels;
+renderModels=function(){
+  originalModelRender();
+  $("selectedModel").textContent=selectedModelName();
+  $("modelGrid").querySelectorAll(".model-card").forEach(card=>{
+    const title=card.querySelector("strong")?.textContent||"";
+    const item=state.models.find(m=>m.name===title);
+    if(item)card.querySelector("button").onclick=()=>{state.model=item.id;localStorage.setItem("cosmic_selected_model",item.id);$("selectedModel").textContent=selectedModelName();renderModels();toast("Combo dipilih");};
+  });
+};
+const originalLoadModels=loadModels;
+loadModels=async function(){await originalLoadModels();if(state.model){localStorage.setItem("cosmic_selected_model",state.model);}};
+$("promptInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey&&!$("enterToSend").checked){e.stopImmediatePropagation();}
+},true);
